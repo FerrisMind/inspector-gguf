@@ -289,7 +289,7 @@ inspector-gguf --profile
 See our [Contributing Guide](CONTRIBUTING.md) for detailed information.
 
 ### Q: Can I use Inspector GGUF in my commercial project?
-**A:** Yes! Inspector GGUF is released under the MIT License, which allows:
+**A:** Yes! Inspector GGUF is released under the Apache-2.0 License, which allows:
 - **Commercial use**: Use in commercial projects
 - **Modification**: Modify the source code
 - **Distribution**: Distribute modified or unmodified versions

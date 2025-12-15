@@ -1,8 +1,8 @@
+use crate::localization::{Language, LocalizationError};
+use serde_json::Value;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
-use serde_json::Value;
-use crate::localization::{Language, LocalizationError};
 
 /// Type alias for translation data structure containing nested key-value pairs.
 ///
@@ -153,23 +153,25 @@ impl TranslationLoader {
     /// let russian_translations = loader.load_translation(Language::Russian)?;
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
-    pub fn load_translation(&self, language: Language) -> Result<TranslationMap, LocalizationError> {
+    pub fn load_translation(
+        &self,
+        language: Language,
+    ) -> Result<TranslationMap, LocalizationError> {
         let filename = format!("translations/{}.json", language.to_code());
         let path = Path::new(&filename);
-        
+
         if !path.exists() {
             return Err(LocalizationError::TranslationNotFound(language));
         }
 
-        let content = fs::read_to_string(path)
-            .map_err(LocalizationError::Io)?;
-        
+        let content = fs::read_to_string(path).map_err(LocalizationError::Io)?;
+
         let translation: TranslationMap = serde_json::from_str(&content)
             .map_err(|e| LocalizationError::InvalidFormat(format!("JSON parsing error: {}", e)))?;
-        
+
         // Validate the translation structure
         self.validate_translation(&translation)?;
-        
+
         Ok(translation)
     }
 
@@ -225,56 +227,87 @@ impl TranslationLoader {
     /// // This would pass validation (if complete)
     /// // let result = loader.validate_translation(&valid_translation);
     /// ```
-    pub fn validate_translation(&self, translation: &TranslationMap) -> Result<(), LocalizationError> {
+    pub fn validate_translation(
+        &self,
+        translation: &TranslationMap,
+    ) -> Result<(), LocalizationError> {
         let required_sections = [
             "app",
-            "buttons", 
+            "buttons",
             "menu",
             "export",
             "messages",
             "settings",
             "about",
-            "languages"
+            "languages",
         ];
 
         for section in &required_sections {
             if !translation.contains_key(*section) {
-                return Err(LocalizationError::InvalidFormat(
-                    format!("Missing required section: {}", section)
-                ));
+                return Err(LocalizationError::InvalidFormat(format!(
+                    "Missing required section: {}",
+                    section
+                )));
             }
-            
+
             // Ensure the section is an object, not a primitive value
             if !translation[*section].is_object() {
-                return Err(LocalizationError::InvalidFormat(
-                    format!("Section '{}' must be an object", section)
-                ));
+                return Err(LocalizationError::InvalidFormat(format!(
+                    "Section '{}' must be an object",
+                    section
+                )));
             }
         }
 
         // Validate specific required keys within sections
         self.validate_section_keys(translation, "app", &["title", "version"])?;
-        self.validate_section_keys(translation, "buttons", &[
-            "load", "clear", "export", "settings", "about", "close", "copy", "view"
-        ])?;
-        self.validate_section_keys(translation, "menu", &[
-            "file", "export", "settings", "help"
-        ])?;
-        self.validate_section_keys(translation, "export", &[
-            "csv", "yaml", "markdown", "html", "pdf"
-        ])?;
-        self.validate_section_keys(translation, "messages", &[
-            "loading", "no_metadata", "export_failed", "file_open_error", "parsing_error"
-        ])?;
-        self.validate_section_keys(translation, "settings", &[
-            "title", "language", "language_description"
-        ])?;
-        self.validate_section_keys(translation, "about", &[
-            "title", "description", "built_with", "license", "copyright", "check_updates", "github"
-        ])?;
-        self.validate_section_keys(translation, "languages", &[
-            "english", "russian", "portuguese_brazilian"
-        ])?;
+        self.validate_section_keys(
+            translation,
+            "buttons",
+            &[
+                "load", "clear", "export", "settings", "about", "close", "copy", "view",
+            ],
+        )?;
+        self.validate_section_keys(translation, "menu", &["file", "export", "settings", "help"])?;
+        self.validate_section_keys(
+            translation,
+            "export",
+            &["csv", "yaml", "markdown", "html", "pdf"],
+        )?;
+        self.validate_section_keys(
+            translation,
+            "messages",
+            &[
+                "loading",
+                "no_metadata",
+                "export_failed",
+                "file_open_error",
+                "parsing_error",
+            ],
+        )?;
+        self.validate_section_keys(
+            translation,
+            "settings",
+            &["title", "language", "language_description"],
+        )?;
+        self.validate_section_keys(
+            translation,
+            "about",
+            &[
+                "title",
+                "description",
+                "built_with",
+                "license",
+                "copyright",
+                "check_updates",
+                "github",
+            ],
+        )?;
+        self.validate_section_keys(
+            translation,
+            "languages",
+            &["english", "russian", "portuguese_brazilian"],
+        )?;
 
         Ok(())
     }
@@ -284,18 +317,18 @@ impl TranslationLoader {
         &self,
         translation: &TranslationMap,
         section: &str,
-        required_keys: &[&str]
+        required_keys: &[&str],
     ) -> Result<(), LocalizationError> {
-        let section_obj = translation[section].as_object()
-            .ok_or_else(|| LocalizationError::InvalidFormat(
-                format!("Section '{}' is not an object", section)
-            ))?;
+        let section_obj = translation[section].as_object().ok_or_else(|| {
+            LocalizationError::InvalidFormat(format!("Section '{}' is not an object", section))
+        })?;
 
         for key in required_keys {
             if !section_obj.contains_key(*key) {
-                return Err(LocalizationError::InvalidFormat(
-                    format!("Missing required key '{}' in section '{}'", key, section)
-                ));
+                return Err(LocalizationError::InvalidFormat(format!(
+                    "Missing required key '{}' in section '{}'",
+                    key, section
+                )));
             }
         }
 
@@ -306,20 +339,26 @@ impl TranslationLoader {
     pub fn get_translation_value(translation: &TranslationMap, key_path: &str) -> Option<String> {
         let parts: Vec<&str> = key_path.split('.').collect();
         let mut current_value = translation.get(parts[0])?;
-        
+
         for part in parts.iter().skip(1) {
             current_value = current_value.as_object()?.get(*part)?;
         }
-        
+
         current_value.as_str().map(|s| s.to_string())
     }
 
     /// Load all available translations
-    pub fn load_all_translations(&self) -> Result<HashMap<Language, TranslationMap>, LocalizationError> {
+    pub fn load_all_translations(
+        &self,
+    ) -> Result<HashMap<Language, TranslationMap>, LocalizationError> {
         let mut translations = HashMap::new();
-        
-        let languages = [Language::English, Language::Russian, Language::PortugueseBrazilian];
-        
+
+        let languages = [
+            Language::English,
+            Language::Russian,
+            Language::PortugueseBrazilian,
+        ];
+
         for language in &languages {
             match self.load_translation(*language) {
                 Ok(translation) => {
@@ -335,36 +374,37 @@ impl TranslationLoader {
                 }
             }
         }
-        
+
         // Ensure at least English is available as fallback
         if !translations.contains_key(&Language::English) {
             return Err(LocalizationError::TranslationNotFound(Language::English));
         }
-        
+
         // Validate completeness across all loaded translations
         self.validate_translation_completeness(&translations)?;
-        
+
         Ok(translations)
     }
 
     /// Validate that all translations have the same keys as the English reference
     pub fn validate_translation_completeness(
         &self,
-        translations: &HashMap<Language, TranslationMap>
+        translations: &HashMap<Language, TranslationMap>,
     ) -> Result<(), LocalizationError> {
-        let english_translation = translations.get(&Language::English)
+        let english_translation = translations
+            .get(&Language::English)
             .ok_or(LocalizationError::TranslationNotFound(Language::English))?;
-        
+
         let english_keys = self.extract_all_keys(english_translation);
-        
+
         for (language, translation) in translations {
             if *language == Language::English {
                 continue; // Skip English as it's the reference
             }
-            
+
             let translation_keys = self.extract_all_keys(translation);
             let missing_keys = self.find_missing_keys(&english_keys, &translation_keys);
-            
+
             if !missing_keys.is_empty() {
                 eprintln!(
                     "Warning: Translation for {:?} is missing {} keys: {:?}",
@@ -372,11 +412,11 @@ impl TranslationLoader {
                     missing_keys.len(),
                     missing_keys
                 );
-                
+
                 // For now, we just warn but don't fail
                 // In a production system, you might want to fail or provide more sophisticated handling
             }
-            
+
             let extra_keys = self.find_missing_keys(&translation_keys, &english_keys);
             if !extra_keys.is_empty() {
                 eprintln!(
@@ -387,7 +427,7 @@ impl TranslationLoader {
                 );
             }
         }
-        
+
         Ok(())
     }
 
@@ -407,7 +447,7 @@ impl TranslationLoader {
             } else {
                 format!("{}.{}", prefix, key)
             };
-            
+
             if let Some(nested_obj) = value.as_object() {
                 // Convert serde_json::Map to HashMap for recursion
                 let mut nested_map = HashMap::new();
@@ -434,15 +474,15 @@ impl TranslationLoader {
     pub fn check_key_completeness(
         &self,
         translations: &HashMap<Language, TranslationMap>,
-        key_path: &str
+        key_path: &str,
     ) -> HashMap<Language, bool> {
         let mut results = HashMap::new();
-        
+
         for (language, translation) in translations {
             let exists = Self::get_translation_value(translation, key_path).is_some();
             results.insert(*language, exists);
         }
-        
+
         results
     }
 
@@ -454,57 +494,65 @@ impl TranslationLoader {
     /// Validate and report on translation file completeness
     pub fn generate_completeness_report(
         &self,
-        translations: &HashMap<Language, TranslationMap>
+        translations: &HashMap<Language, TranslationMap>,
     ) -> Result<String, LocalizationError> {
-        let english_translation = translations.get(&Language::English)
+        let english_translation = translations
+            .get(&Language::English)
             .ok_or(LocalizationError::TranslationNotFound(Language::English))?;
-        
+
         let english_keys = self.extract_all_keys(english_translation);
         let mut report = String::new();
-        
+
         report.push_str("Translation Completeness Report\n");
         report.push_str("================================\n\n");
-        
-        report.push_str(&format!("Total keys in English reference: {}\n\n", english_keys.len()));
-        
+
+        report.push_str(&format!(
+            "Total keys in English reference: {}\n\n",
+            english_keys.len()
+        ));
+
         for (language, translation) in translations {
             if *language == Language::English {
                 continue;
             }
-            
+
             let translation_keys = self.extract_all_keys(translation);
             let missing_keys = self.find_missing_keys(&english_keys, &translation_keys);
             let extra_keys = self.find_missing_keys(&translation_keys, &english_keys);
-            
+
             let completeness_percentage = if english_keys.is_empty() {
                 100.0
             } else {
-                ((english_keys.len() - missing_keys.len()) as f64 / english_keys.len() as f64) * 100.0
+                ((english_keys.len() - missing_keys.len()) as f64 / english_keys.len() as f64)
+                    * 100.0
             };
-            
+
             report.push_str(&format!("Language: {:?}\n", language));
-            report.push_str(&format!("  Completeness: {:.1}%\n", completeness_percentage));
+            report.push_str(&format!(
+                "  Completeness: {:.1}%\n",
+                completeness_percentage
+            ));
             report.push_str(&format!("  Total keys: {}\n", translation_keys.len()));
             report.push_str(&format!("  Missing keys: {}\n", missing_keys.len()));
             report.push_str(&format!("  Extra keys: {}\n", extra_keys.len()));
-            
+
             if !missing_keys.is_empty() {
                 report.push_str("  Missing:\n");
                 for key in &missing_keys {
                     report.push_str(&format!("    - {}\n", key));
                 }
             }
-            
+
             if !extra_keys.is_empty() {
                 report.push_str("  Extra:\n");
                 for key in &extra_keys {
                     report.push_str(&format!("    + {}\n", key));
                 }
             }
-            
+
             report.push('\n');
         }
-        
+
         Ok(report)
     }
 }
@@ -531,7 +579,7 @@ mod tests {
     fn test_load_english_translation() {
         let loader = TranslationLoader::new();
         let result = loader.load_translation(Language::English);
-        
+
         match result {
             Ok(translation) => {
                 // Verify required sections exist
@@ -557,13 +605,15 @@ mod tests {
             // Test getting a simple value
             let title = TranslationLoader::get_translation_value(&translation, "app.title");
             assert_eq!(title, Some("Inspector GGUF".to_string()));
-            
+
             // Test getting a nested value
-            let load_button = TranslationLoader::get_translation_value(&translation, "buttons.load");
+            let load_button =
+                TranslationLoader::get_translation_value(&translation, "buttons.load");
             assert_eq!(load_button, Some("Load".to_string()));
-            
+
             // Test non-existent key
-            let non_existent = TranslationLoader::get_translation_value(&translation, "non.existent");
+            let non_existent =
+                TranslationLoader::get_translation_value(&translation, "non.existent");
             assert_eq!(non_existent, None);
         }
     }
@@ -571,18 +621,18 @@ mod tests {
     #[test]
     fn test_validation() {
         let loader = TranslationLoader::new();
-        
+
         // Test with valid translation
         if let Ok(translation) = loader.load_translation(Language::English) {
             let validation_result = loader.validate_translation(&translation);
             assert!(validation_result.is_ok());
         }
-        
+
         // Test with invalid translation (missing section)
         let mut invalid_translation = HashMap::new();
         invalid_translation.insert("app".to_string(), serde_json::json!({"title": "Test"}));
         // Missing other required sections
-        
+
         let validation_result = loader.validate_translation(&invalid_translation);
         assert!(validation_result.is_err());
     }
@@ -591,15 +641,15 @@ mod tests {
     fn test_load_all_translations() {
         let loader = TranslationLoader::new();
         let result = loader.load_all_translations();
-        
+
         match result {
             Ok(translations) => {
                 // Should at least have English
                 assert!(translations.contains_key(&Language::English));
-                
+
                 // Check that we have some translations loaded
                 assert!(!translations.is_empty());
-                
+
                 println!("Loaded {} translations", translations.len());
                 for language in translations.keys() {
                     println!("  - {:?}", language);
@@ -616,15 +666,15 @@ mod tests {
         let loader = TranslationLoader::new();
         if let Ok(translation) = loader.load_translation(Language::English) {
             let keys = loader.extract_all_keys(&translation);
-            
+
             // Should have extracted keys
             assert!(!keys.is_empty());
-            
+
             // Should contain expected keys
             assert!(keys.contains(&"app.title".to_string()));
             assert!(keys.contains(&"buttons.load".to_string()));
             assert!(keys.contains(&"settings.language".to_string()));
-            
+
             println!("Extracted {} keys", keys.len());
         }
     }
@@ -634,7 +684,7 @@ mod tests {
         let loader = TranslationLoader::new();
         if let Ok(translations) = loader.load_all_translations() {
             let report = loader.generate_completeness_report(&translations);
-            
+
             match report {
                 Ok(report_text) => {
                     assert!(report_text.contains("Translation Completeness Report"));

@@ -50,12 +50,12 @@
 //! }
 //! ```
 
+use crate::format::{get_full_tokenizer_content, readable_value_for_key};
 use std::fs::File;
 use std::io::Read;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
-use crate::format::{readable_value_for_key, get_full_tokenizer_content};
 
 /// Type alias for thread-safe loading result container.
 ///

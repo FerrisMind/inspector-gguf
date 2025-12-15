@@ -164,10 +164,11 @@ impl SystemLocaleDetector {
     fn get_unix_locale() -> Option<String> {
         // Priority order: LC_ALL > LC_MESSAGES > LANG > LANGUAGE
         let env_vars = ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"];
-        
+
         for var_name in &env_vars {
             if let Ok(locale_value) = env::var(var_name)
-                && Self::is_valid_locale(&locale_value) {
+                && Self::is_valid_locale(&locale_value)
+            {
                 return Some(Self::parse_locale_string(&locale_value));
             }
         }
@@ -192,7 +193,7 @@ impl SystemLocaleDetector {
     #[cfg(target_os = "macos")]
     fn get_macos_locale() -> Option<String> {
         use std::process::Command;
-        
+
         // Try to get locale from macOS defaults command
         if let Ok(output) = Command::new("defaults")
             .args(&["read", "-g", "AppleLocale"])
@@ -205,7 +206,7 @@ impl SystemLocaleDetector {
                 }
             }
         }
-        
+
         None
     }
 
@@ -220,32 +221,36 @@ impl SystemLocaleDetector {
             .split('@')
             .next()
             .unwrap_or(locale);
-        
+
         // Handle special cases for Brazilian Portuguese
-        if locale_part.eq_ignore_ascii_case("pt_BR") || 
-           locale_part.eq_ignore_ascii_case("pt-BR") ||
-           locale_part.eq_ignore_ascii_case("Portuguese_Brazil") {
+        if locale_part.eq_ignore_ascii_case("pt_BR")
+            || locale_part.eq_ignore_ascii_case("pt-BR")
+            || locale_part.eq_ignore_ascii_case("Portuguese_Brazil")
+        {
             return "pt-BR".to_string();
         }
-        
+
         // Handle other Portuguese variants (fallback to Brazilian Portuguese for now)
         if locale_part.starts_with("pt_") || locale_part.starts_with("pt-") {
             return "pt-BR".to_string();
         }
-        
+
         // Handle Russian variants
-        if locale_part.eq_ignore_ascii_case("ru_RU") || 
-           locale_part.eq_ignore_ascii_case("ru-RU") ||
-           locale_part.eq_ignore_ascii_case("Russian_Russia") {
+        if locale_part.eq_ignore_ascii_case("ru_RU")
+            || locale_part.eq_ignore_ascii_case("ru-RU")
+            || locale_part.eq_ignore_ascii_case("Russian_Russia")
+        {
             return "ru".to_string();
         }
-        
+
         // Handle English variants
-        if locale_part.starts_with("en_") || locale_part.starts_with("en-") ||
-           locale_part.eq_ignore_ascii_case("English") {
+        if locale_part.starts_with("en_")
+            || locale_part.starts_with("en-")
+            || locale_part.eq_ignore_ascii_case("English")
+        {
             return "en".to_string();
         }
-        
+
         // Extract base language code (before '_' or '-')
         let lang_code = if let Some(code) = locale_part.split('_').next() {
             code
@@ -254,54 +259,61 @@ impl SystemLocaleDetector {
         } else {
             locale_part
         };
-        
+
         lang_code.to_lowercase()
     }
 
     /// Windows-specific locale detection using Windows API
     #[cfg(target_os = "windows")]
     fn get_windows_locale() -> Option<String> {
-        use winapi::um::winnls::{GetUserDefaultLocaleName, GetUserDefaultLCID, GetLocaleInfoW};
         use winapi::shared::ntdef::WCHAR;
-        
+        use winapi::um::winnls::{GetLocaleInfoW, GetUserDefaultLCID, GetUserDefaultLocaleName};
+
         // Try GetUserDefaultLocaleName first (Vista+)
         let mut locale_name: [WCHAR; 85] = [0; 85]; // LOCALE_NAME_MAX_LENGTH is 85
-        
+
         unsafe {
-            let result = GetUserDefaultLocaleName(locale_name.as_mut_ptr(), locale_name.len() as i32);
+            let result =
+                GetUserDefaultLocaleName(locale_name.as_mut_ptr(), locale_name.len() as i32);
             if result > 0 {
                 // Convert wide string to String
-                let len = locale_name.iter().position(|&c| c == 0).unwrap_or(locale_name.len());
+                let len = locale_name
+                    .iter()
+                    .position(|&c| c == 0)
+                    .unwrap_or(locale_name.len());
                 let wide_str = &locale_name[..len];
-                
+
                 if let Ok(locale_string) = String::from_utf16(wide_str) {
                     return Some(Self::parse_windows_locale(&locale_string));
                 }
             }
         }
-        
+
         // Fallback to GetUserDefaultLCID and GetLocaleInfoW for older Windows versions
         unsafe {
             let lcid = GetUserDefaultLCID();
             let mut lang_buffer: [WCHAR; 10] = [0; 10];
-            
+
             let result = GetLocaleInfoW(
                 lcid as u32,
                 0x0059, // LOCALE_SISO639LANGNAME constant value
                 lang_buffer.as_mut_ptr(),
                 lang_buffer.len() as i32,
             );
-            
+
             if result > 0 {
-                let len = lang_buffer.iter().position(|&c| c == 0).unwrap_or(lang_buffer.len());
+                let len = lang_buffer
+                    .iter()
+                    .position(|&c| c == 0)
+                    .unwrap_or(lang_buffer.len());
                 let wide_str = &lang_buffer[..len];
-                
+
                 if let Ok(lang_string) = String::from_utf16(wide_str) {
                     return Some(lang_string.to_lowercase());
                 }
             }
         }
-        
+
         None
     }
 
@@ -313,7 +325,7 @@ impl SystemLocaleDetector {
         if locale.starts_with("pt-BR") {
             return "pt-BR".to_string();
         }
-        
+
         // Extract language code (before '-')
         if let Some(lang_code) = locale.split('-').next() {
             lang_code.to_lowercase()
@@ -330,28 +342,49 @@ mod tests {
     #[test]
     fn test_parse_locale_string() {
         // Basic locale parsing
-        assert_eq!(SystemLocaleDetector::parse_locale_string("en_US.UTF-8"), "en");
-        assert_eq!(SystemLocaleDetector::parse_locale_string("ru_RU.UTF-8"), "ru");
-        assert_eq!(SystemLocaleDetector::parse_locale_string("pt_BR.UTF-8"), "pt-BR");
+        assert_eq!(
+            SystemLocaleDetector::parse_locale_string("en_US.UTF-8"),
+            "en"
+        );
+        assert_eq!(
+            SystemLocaleDetector::parse_locale_string("ru_RU.UTF-8"),
+            "ru"
+        );
+        assert_eq!(
+            SystemLocaleDetector::parse_locale_string("pt_BR.UTF-8"),
+            "pt-BR"
+        );
         assert_eq!(SystemLocaleDetector::parse_locale_string("en"), "en");
-        
+
         // Handle modifiers and encodings
-        assert_eq!(SystemLocaleDetector::parse_locale_string("en_US.UTF-8@euro"), "en");
-        assert_eq!(SystemLocaleDetector::parse_locale_string("ru_RU@cyrillic"), "ru");
-        
+        assert_eq!(
+            SystemLocaleDetector::parse_locale_string("en_US.UTF-8@euro"),
+            "en"
+        );
+        assert_eq!(
+            SystemLocaleDetector::parse_locale_string("ru_RU@cyrillic"),
+            "ru"
+        );
+
         // Portuguese variants
         assert_eq!(SystemLocaleDetector::parse_locale_string("pt-BR"), "pt-BR");
-        assert_eq!(SystemLocaleDetector::parse_locale_string("Portuguese_Brazil"), "pt-BR");
+        assert_eq!(
+            SystemLocaleDetector::parse_locale_string("Portuguese_Brazil"),
+            "pt-BR"
+        );
         assert_eq!(SystemLocaleDetector::parse_locale_string("pt_PT"), "pt-BR"); // Fallback to Brazilian
-        
+
         // Russian variants
-        assert_eq!(SystemLocaleDetector::parse_locale_string("Russian_Russia"), "ru");
+        assert_eq!(
+            SystemLocaleDetector::parse_locale_string("Russian_Russia"),
+            "ru"
+        );
         assert_eq!(SystemLocaleDetector::parse_locale_string("ru-RU"), "ru");
-        
+
         // English variants
         assert_eq!(SystemLocaleDetector::parse_locale_string("en_GB"), "en");
         assert_eq!(SystemLocaleDetector::parse_locale_string("English"), "en");
-        
+
         // Edge cases
         assert_eq!(SystemLocaleDetector::parse_locale_string("C"), "c");
         assert_eq!(SystemLocaleDetector::parse_locale_string("POSIX"), "posix");

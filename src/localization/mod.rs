@@ -74,7 +74,7 @@
 //! // Manage persistent language settings
 //! let settings_manager = SettingsManager::new()?;
 //! settings_manager.save_language_preference(Language::PortugueseBrazilian)?;
-//! 
+//!
 //! if let Some(saved_language) = settings_manager.load_language_preference() {
 //!     println!("Saved language preference: {:?}", saved_language);
 //! }
@@ -103,7 +103,7 @@
 //! # Key Features
 //!
 //! ## Automatic Fallback System
-//! 
+//!
 //! The localization system implements a robust fallback mechanism:
 //! 1. Try to get text from the current language
 //! 2. Fall back to English if the key is missing
@@ -153,25 +153,25 @@
 //! - Nested key resolution is optimized for common access patterns
 //! - Settings are persisted only when changed, not on every access
 
-/// Language definitions and utilities for internationalization
-pub mod language;
-/// Error types for localization operations
-pub mod error;
-/// Central localization management system
-pub mod manager;
-/// Translation file loading and validation
-pub mod loader;
 /// System locale detection utilities
 pub mod detector;
-/// Persistent language preference settings
-pub mod settings;
+/// Error types for localization operations
+pub mod error;
+/// Language definitions and utilities for internationalization
+pub mod language;
+/// Translation file loading and validation
+pub mod loader;
+/// Central localization management system
+pub mod manager;
 /// Translation provider interface and implementations
 pub mod provider;
+/// Persistent language preference settings
+pub mod settings;
 
-pub use language::Language;
-pub use error::{LocalizationError, SettingsError};
-pub use manager::LocalizationManager;
-pub use loader::{TranslationLoader, TranslationMap};
 pub use detector::SystemLocaleDetector;
-pub use settings::{SettingsManager, AppSettings};
+pub use error::{LocalizationError, SettingsError};
+pub use language::Language;
+pub use loader::{TranslationLoader, TranslationMap};
+pub use manager::LocalizationManager;
 pub use provider::LanguageProvider;
+pub use settings::{AppSettings, SettingsManager};

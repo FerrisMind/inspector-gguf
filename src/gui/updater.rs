@@ -61,7 +61,7 @@
 //! }
 //! ```
 
-use reqwest::{blocking, StatusCode};
+use reqwest::{StatusCode, blocking};
 use semver::Version;
 use std::error::Error;
 
@@ -167,7 +167,10 @@ const GITHUB_REPO: &str = "FerrisMind/inspector-gguf";
 /// - `semver::Error` - Version string parsing failures
 /// - Custom errors for API-specific issues
 pub fn check_for_updates() -> Result<String, Box<dyn Error>> {
-    let url = format!("https://api.github.com/repos/{}/releases/latest", GITHUB_REPO);
+    let url = format!(
+        "https://api.github.com/repos/{}/releases/latest",
+        GITHUB_REPO
+    );
 
     let client = blocking::Client::new();
     let response = client

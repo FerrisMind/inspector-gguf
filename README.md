@@ -215,7 +215,7 @@ cargo test
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the Apache-2.0 License - see the [LICENSE](LICENSE) file for details.
 
 ## 🙏 Acknowledgments
 
@@ -236,7 +236,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ### Quick Links
 - **[📥 Download Latest Release](https://github.com/FerrisMind/inspector-gguf/releases/latest)**
 - **[🔄 Changelog](CHANGELOG.md)** - Version history and changes
-- **[📜 License](LICENSE)** - MIT License details
+- **[📜 License](LICENSE)** - Apache-2.0 License details
 - **[🤝 Code of Conduct](CODE_OF_CONDUCT.md)** - Community guidelines
 
 ## 📞 Support

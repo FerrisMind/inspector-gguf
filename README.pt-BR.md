@@ -206,12 +206,12 @@ cargo test
 ### Links Rápidos
 - **[📥 Baixar Último Release](https://github.com/FerrisMind/inspector-gguf/releases/latest)**
 - **[🔄 Changelog](CHANGELOG.md)** - Histórico de versões e mudanças
-- **[📜 Licença](LICENSE)** - Detalhes da licença MIT
+- **[📜 Licença](LICENSE)** - Detalhes da licença Apache-2.0
 - **[🤝 Código de Conduta](CODE_OF_CONDUCT.md)** - Diretrizes da comunidade
 
 ## 📄 Licença
 
-Este projeto está licenciado sob a Licença MIT - veja o arquivo [LICENSE](LICENSE) para detalhes.
+Este projeto está licenciado sob a Licença Apache-2.0 - veja o arquivo [LICENSE](LICENSE) para detalhes.
 
 ## 🙏 Agradecimentos
 

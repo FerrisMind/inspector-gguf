@@ -1,7 +1,7 @@
-use std::path::{Path, PathBuf};
-use std::fs;
-use serde::{Deserialize, Serialize};
 use crate::localization::{Language, SettingsError};
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::{Path, PathBuf};
 
 /// Application settings structure for persistent storage.
 ///
@@ -155,10 +155,10 @@ impl SettingsManager {
     pub fn new() -> Result<Self, SettingsError> {
         let settings_path = Self::get_platform_settings_path()?;
         let manager = SettingsManager { settings_path };
-        
+
         // Ensure the settings directory exists and is writable
         manager.ensure_settings_directory()?;
-        
+
         Ok(manager)
     }
 
@@ -324,18 +324,16 @@ impl SettingsManager {
             fs::create_dir_all(parent).map_err(|_| SettingsError::DirectoryCreation)?;
         }
 
-        let content = serde_json::to_string_pretty(settings)
-            .map_err(|_| SettingsError::InvalidFormat)?;
-        
+        let content =
+            serde_json::to_string_pretty(settings).map_err(|_| SettingsError::InvalidFormat)?;
+
         // Use atomic write: write to temporary file first, then rename
         let temp_path = self.settings_path.with_extension("tmp");
-        
-        fs::write(&temp_path, &content)
-            .map_err(|_| SettingsError::WriteError)?;
-        
-        fs::rename(&temp_path, &self.settings_path)
-            .map_err(|_| SettingsError::WriteError)?;
-        
+
+        fs::write(&temp_path, &content).map_err(|_| SettingsError::WriteError)?;
+
+        fs::rename(&temp_path, &self.settings_path).map_err(|_| SettingsError::WriteError)?;
+
         Ok(())
     }
 
@@ -343,8 +341,7 @@ impl SettingsManager {
     fn backup_corrupted_settings(&self) -> Result<(), SettingsError> {
         if self.settings_path.exists() {
             let backup_path = self.settings_path.with_extension("backup");
-            fs::copy(&self.settings_path, &backup_path)
-                .map_err(|_| SettingsError::WriteError)?;
+            fs::copy(&self.settings_path, &backup_path).map_err(|_| SettingsError::WriteError)?;
         }
         Ok(())
     }
@@ -355,7 +352,7 @@ impl SettingsManager {
             if !parent.exists() {
                 fs::create_dir_all(parent).map_err(|_| SettingsError::DirectoryCreation)?;
             }
-            
+
             // Test write permissions by creating a temporary file
             let test_file = parent.join(".write_test");
             match fs::write(&test_file, "test") {
@@ -381,7 +378,7 @@ impl SettingsManager {
         if !self.settings_path.exists() {
             return false;
         }
-        
+
         match fs::read_to_string(&self.settings_path) {
             Ok(content) => serde_json::from_str::<AppSettings>(&content).is_ok(),
             Err(_) => false,

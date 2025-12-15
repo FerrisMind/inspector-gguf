@@ -44,13 +44,13 @@ pub enum Language {
     /// Translation file: `translations/en.json`
     #[default]
     English,
-    
+
     /// Russian language with Cyrillic script support.
     ///
     /// Full Russian localization with proper Cyrillic character handling.
     /// Translation file: `translations/ru.json`
     Russian,
-    
+
     /// Brazilian Portuguese language variant.
     ///
     /// Uses Brazilian Portuguese conventions and terminology.
@@ -104,7 +104,9 @@ impl Language {
         match locale.to_lowercase().as_str() {
             "en" | "en-us" | "en-gb" | "english" => Some(Language::English),
             "ru" | "ru-ru" | "russian" => Some(Language::Russian),
-            "pt-br" | "pt_br" | "portuguese-brazilian" | "portuguese_brazilian" => Some(Language::PortugueseBrazilian),
+            "pt-br" | "pt_br" | "portuguese-brazilian" | "portuguese_brazilian" => {
+                Some(Language::PortugueseBrazilian)
+            }
             _ => None,
         }
     }
@@ -139,7 +141,7 @@ impl Language {
     pub fn to_code(&self) -> &'static str {
         match self {
             Language::English => "en",
-            Language::Russian => "ru", 
+            Language::Russian => "ru",
             Language::PortugueseBrazilian => "pt-BR",
         }
     }
@@ -179,4 +181,3 @@ impl Language {
         }
     }
 }
-

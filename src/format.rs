@@ -150,7 +150,7 @@ use std::io::Read;
 /// ```
 ///
 /// See also [`load_gguf_metadata_with_full_content_sync`] for extended tokenizer content,
-/// [`readable_value_for_key`] for value formatting, and [`crate::gui::load_gguf_metadata_async`] 
+/// [`readable_value_for_key`] for value formatting, and [`crate::gui::load_gguf_metadata_async`]
 /// for asynchronous loading with progress tracking.
 pub fn load_gguf_metadata_sync(
     path: &std::path::Path,
@@ -177,7 +177,11 @@ pub fn load_gguf_metadata_sync(
     // Read header fields from the buffer (candle may have moved the cursor)
     let header_fields = read_gguf_header_from_buffer(&buf).unwrap_or_else(|e| {
         eprintln!("ERROR reading header: {}", e);
-        GGufHeader { version: 0, tensor_count: 0, kv_count: 0 }
+        GGufHeader {
+            version: 0,
+            tensor_count: 0,
+            kv_count: 0,
+        }
     });
 
     let mut out = Vec::new();
@@ -187,7 +191,10 @@ pub fn load_gguf_metadata_sync(
         // Add header fields first
 
         out.push(("version".to_string(), header_fields.version.to_string()));
-        out.push(("tensor_count".to_string(), header_fields.tensor_count.to_string()));
+        out.push((
+            "tensor_count".to_string(),
+            header_fields.tensor_count.to_string(),
+        ));
         out.push(("kv_count".to_string(), header_fields.kv_count.to_string()));
 
         // Add metadata
@@ -304,7 +311,11 @@ pub fn load_gguf_metadata_with_full_content_sync(
     // Read header fields from the buffer (candle may have moved the cursor)
     let header_fields = read_gguf_header_from_buffer(&buf).unwrap_or_else(|e| {
         eprintln!("ERROR reading header: {}", e);
-        GGufHeader { version: 0, tensor_count: 0, kv_count: 0 }
+        GGufHeader {
+            version: 0,
+            tensor_count: 0,
+            kv_count: 0,
+        }
     });
 
     let mut out = Vec::new();
@@ -313,9 +324,21 @@ pub fn load_gguf_metadata_with_full_content_sync(
 
         // Add header fields first
 
-        out.push(("version".to_string(), header_fields.version.to_string(), None));
-        out.push(("tensor_count".to_string(), header_fields.tensor_count.to_string(), None));
-        out.push(("kv_count".to_string(), header_fields.kv_count.to_string(), None));
+        out.push((
+            "version".to_string(),
+            header_fields.version.to_string(),
+            None,
+        ));
+        out.push((
+            "tensor_count".to_string(),
+            header_fields.tensor_count.to_string(),
+            None,
+        ));
+        out.push((
+            "kv_count".to_string(),
+            header_fields.kv_count.to_string(),
+            None,
+        ));
 
         // Add metadata
         for (k, v) in content.metadata.iter() {
@@ -353,7 +376,6 @@ fn read_gguf_header_from_buffer(buffer: &[u8]) -> Result<GGufHeader, Box<dyn std
 
     // Read kv count (uint64, little endian) - bytes 16-23
     let kv_count = u64::from_le_bytes(buffer[16..24].try_into()?);
-
 
     Ok(GGufHeader {
         version,
@@ -481,8 +503,11 @@ pub fn readable_value_for_key_full(key: &str, v: &gguf_file::Value, full_content
     // Special handling for tokenizer.chat_template - decode as UTF-8 string instead of base64
     if key == "tokenizer.chat_template"
         && let gguf_file::Value::Array(arr) = v
-        && !arr.is_empty() && arr.iter().all(|el| matches!(el, gguf_file::Value::U8(_))) {
-        let bytes: Vec<u8> = arr.iter()
+        && !arr.is_empty()
+        && arr.iter().all(|el| matches!(el, gguf_file::Value::U8(_)))
+    {
+        let bytes: Vec<u8> = arr
+            .iter()
             .filter_map(|el| {
                 if let gguf_file::Value::U8(b) = el {
                     Some(*b)
@@ -499,7 +524,8 @@ pub fn readable_value_for_key_full(key: &str, v: &gguf_file::Value, full_content
     // Special handling for tokenizer.ggml.tokens and tokenizer.ggml.merges - decode arrays of strings
     if (key == "tokenizer.ggml.tokens" || key == "tokenizer.ggml.merges")
         && let gguf_file::Value::Array(arr) = v
-        && !arr.is_empty() {
+        && !arr.is_empty()
+    {
         // Try to decode as array of strings (each element should be a string value)
         let mut strings = Vec::new();
         for el in arr.iter() {
@@ -509,8 +535,13 @@ pub fn readable_value_for_key_full(key: &str, v: &gguf_file::Value, full_content
                 }
                 gguf_file::Value::Array(inner_arr) => {
                     // Fallback: try to decode as array of bytes
-                    if !inner_arr.is_empty() && inner_arr.iter().all(|iel| matches!(iel, gguf_file::Value::U8(_))) {
-                        let bytes: Vec<u8> = inner_arr.iter()
+                    if !inner_arr.is_empty()
+                        && inner_arr
+                            .iter()
+                            .all(|iel| matches!(iel, gguf_file::Value::U8(_)))
+                    {
+                        let bytes: Vec<u8> = inner_arr
+                            .iter()
                             .filter_map(|iel| {
                                 if let gguf_file::Value::U8(b) = iel {
                                     Some(*b)
@@ -534,7 +565,12 @@ pub fn readable_value_for_key_full(key: &str, v: &gguf_file::Value, full_content
             if strings.len() <= 5 || full_content {
                 return strings.join(", ");
             } else {
-                let first_few = strings.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
+                let first_few = strings
+                    .iter()
+                    .take(3)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ");
                 return format!("{}, …", first_few);
             }
         }
@@ -547,7 +583,8 @@ pub fn readable_value_for_key_full(key: &str, v: &gguf_file::Value, full_content
             let bytes_len = arr.len();
             if bytes_len <= 64 {
                 // Try to decode as UTF-8 string
-                let bytes: Vec<u8> = arr.iter()
+                let bytes: Vec<u8> = arr
+                    .iter()
                     .filter_map(|el| {
                         if let gguf_file::Value::U8(b) = el {
                             Some(*b)
@@ -565,7 +602,11 @@ pub fn readable_value_for_key_full(key: &str, v: &gguf_file::Value, full_content
                     }
                 } else {
                     // If not valid UTF-8, show as hex
-                    let hex: String = bytes.iter().take(20).map(|b| format!("{:02x}", b)).collect();
+                    let hex: String = bytes
+                        .iter()
+                        .take(20)
+                        .map(|b| format!("{:02x}", b))
+                        .collect();
                     return format!("{}…", hex);
                 }
             } else {
@@ -579,7 +620,8 @@ pub fn readable_value_for_key_full(key: &str, v: &gguf_file::Value, full_content
             return format!("{}, …", parts.join(", "));
         } else {
             // Show first 3 elements and indicate there are more
-            let first_parts: Vec<String> = arr.iter().take(3).map(|el| format!("{:?}", el)).collect();
+            let first_parts: Vec<String> =
+                arr.iter().take(3).map(|el| format!("{:?}", el)).collect();
             return format!("{}, …", first_parts.join(", "));
         }
     }

@@ -30,6 +30,8 @@
   "messages": {
     "loading": "Загрузка файла...",
     "no_metadata": "Метаданные недоступны",
+    "empty_drop": "Перетащите файл GGUF сюда или нажмите «Загрузить»",
+    "export_hint": "Загрузите GGUF, чтобы включить экспорт",
     "export_failed": "Ошибка экспорта: {0}",
     "file_open_error": "Не удалось открыть файл: {0}",
     "parsing_error": "Ошибка парсинга GGUF: {0}",
@@ -43,11 +45,16 @@
     "language": "Язык",
     "language_description": "Выберите язык интерфейса"
   },
+  "sidebar": {
+    "files": "Файлы",
+    "export": "Экспорт",
+    "settings": "Настройки"
+  },
   "about": {
     "title": "О программе Inspector GGUF",
     "description": "Мощный инструмент для анализа файлов GGUF",
     "built_with": "Создано с использованием Rust и egui",
-    "license": "Лицензия: MIT",
+    "license": "Лицензия: Apache-2.0",
     "copyright": "© 2025 FerrisMind",
     "check_updates": "Проверить обновления",
     "github": "GitHub"
@@ -83,5 +90,12 @@
   "info": {
     "third_party_components": "Это приложение использует сторонние компоненты",
     "open_source_licenses": "лицензированные под различными лицензиями с открытым исходным кодом."
+  },
+  "tooltips": {
+    "tokenizer": {
+      "chat_template": "Исходный шаблон промпта, используемый токенизатором",
+      "ggml_tokens": "Список словаря токенизатора (может быть большим)",
+      "ggml_merges": "Правила слияний токенизатора из GGML"
+    }
   }
 }

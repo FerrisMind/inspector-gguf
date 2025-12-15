@@ -104,9 +104,9 @@
 //! This consistency makes the panel system predictable and easy to use across
 //! different parts of the application.
 
-pub mod sidebar;
 pub mod content;
 pub mod dialogs;
+pub mod sidebar;
 
 // Re-export panel functionality for clean API access
 

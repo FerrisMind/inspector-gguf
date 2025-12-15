@@ -31,7 +31,7 @@
 //! - [`loader`]: Asynchronous GGUF file loading with [`load_gguf_metadata_async`] and progress tracking via [`LoadingResult`]
 //!
 //! ## User Interface ([`panels`])
-//! Organized panel system for clean UI structure with functions like [`render_sidebar`], 
+//! Organized panel system for clean UI structure with functions like [`render_sidebar`],
 //! [`render_content_panel`], [`render_settings_dialog`], and [`render_right_side_panels`]:
 //! - Sidebar: Action buttons and export controls using [`export`] functions
 //! - Content: Metadata display and filtering with [`crate::format`] integration
@@ -78,7 +78,7 @@
 //! ];
 //! let metadata_refs: Vec<(&String, &String)> = metadata.iter().map(|(k, v)| (k, v)).collect();
 //! let path = Path::new("metadata.csv");
-//! 
+//!
 //! # std::fs::create_dir_all(path.parent().unwrap_or(Path::new("."))).ok();
 //! export_csv(&metadata_refs, path).expect("Export should succeed");
 //! # std::fs::remove_file(path).ok();
@@ -99,64 +99,40 @@
 //! organized imports while maintaining internal module boundaries.
 
 pub mod app;
-pub mod theme;
 pub mod export;
-pub mod loader;
-pub mod updater;
 pub mod layout;
+pub mod loader;
 pub mod panels;
+pub mod theme;
+pub mod updater;
 
 // Re-export main application struct and key functionality
 pub use app::GgufApp;
 
 // Theme system re-exports
 pub use theme::{
-    apply_inspector_theme, 
-    load_custom_font, 
-    INSPECTOR_BLUE, 
-    GADGET_YELLOW, 
-    TECH_GRAY, 
-    DANGER_RED, 
-    SUCCESS_GREEN
+    DANGER_RED, GADGET_YELLOW, INSPECTOR_BLUE, SUCCESS_GREEN, TECH_GRAY, apply_inspector_theme,
+    load_custom_font,
 };
 
 // Layout utilities re-exports
-pub use layout::{
-    get_sidebar_width, 
-    get_adaptive_font_size, 
-    get_adaptive_button_width
-};
+pub use layout::{get_adaptive_button_width, get_adaptive_font_size, get_sidebar_width};
 
 // Export system re-exports (all public functions)
 pub use export::{
-    ensure_extension,
-    sanitize_for_markdown,
-    escape_markdown_text,
-    show_base64_dialog,
-    export_csv,
-    export_yaml,
-    export_markdown,
-    export_markdown_to_file,
-    export_html,
-    export_html_to_file,
-    export_pdf_from_markdown
+    ensure_extension, escape_markdown_text, export_csv, export_html, export_html_to_file,
+    export_markdown, export_markdown_to_file, export_pdf_from_markdown, export_yaml,
+    sanitize_for_markdown, show_base64_dialog,
 };
 
 // File loader re-exports
-pub use loader::{
-    load_gguf_metadata_async, 
-    LoadingResult, 
-    MetadataEntry
-};
+pub use loader::{LoadingResult, MetadataEntry, load_gguf_metadata_async};
 
 // Update checker re-exports
 pub use updater::check_for_updates;
 
 // Panel system re-exports
 pub use panels::{
+    render_about_dialog, render_content_panel, render_right_side_panels, render_settings_dialog,
     render_sidebar,
-    render_content_panel,
-    render_settings_dialog,
-    render_about_dialog,
-    render_right_side_panels
 };

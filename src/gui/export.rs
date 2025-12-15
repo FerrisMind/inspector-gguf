@@ -296,7 +296,8 @@ pub fn export_yaml(
     metadata: &[(&String, &String)],
     path: &Path,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let map: std::collections::HashMap<_, _> = metadata.iter()
+    let map: std::collections::HashMap<_, _> = metadata
+        .iter()
         .map(|(k, v)| ((*k).clone(), (*v).clone()))
         .collect();
     let yaml = serde_yaml::to_string(&map)?;
@@ -386,9 +387,15 @@ mod tests {
     fn create_test_metadata() -> Vec<(String, String)> {
         vec![
             ("test_key1".to_string(), "test_value1".to_string()),
-            ("test_key2".to_string(), "test_value2\nwith\nnewlines".to_string()),
+            (
+                "test_key2".to_string(),
+                "test_value2\nwith\nnewlines".to_string(),
+            ),
             ("binary_key".to_string(), "binary\0data\x01\x02".to_string()),
-            ("markdown_key".to_string(), "text with *markdown* and `code`".to_string()),
+            (
+                "markdown_key".to_string(),
+                "text with *markdown* and `code`".to_string(),
+            ),
         ]
     }
 
@@ -414,14 +421,20 @@ mod tests {
     fn test_sanitize_for_markdown() {
         let input = "normal text\nwith newline\tand tab\x00and null\x01and control";
         let result = sanitize_for_markdown(input);
-        assert_eq!(result, "normal text\nwith newline\tand tab and null and control");
+        assert_eq!(
+            result,
+            "normal text\nwith newline\tand tab and null and control"
+        );
     }
 
     #[test]
     fn test_escape_markdown_text() {
         let input = "text with *bold* and _italic_ and `code` and [link] and <tag> and #header";
         let result = escape_markdown_text(input);
-        assert_eq!(result, "text with \\*bold\\* and \\_italic\\_ and \\`code\\` and \\[link\\] and \\<tag\\> and \\#header");
+        assert_eq!(
+            result,
+            "text with \\*bold\\* and \\_italic\\_ and \\`code\\` and \\[link\\] and \\<tag\\> and \\#header"
+        );
     }
 
     #[test]
@@ -430,21 +443,24 @@ mod tests {
         let metadata_refs = get_test_metadata_refs(&metadata);
         let temp_dir = std::env::temp_dir();
         let test_path = temp_dir.join("test_export.csv");
-        
+
         // Clean up any existing file
         let _ = fs::remove_file(&test_path);
-        
+
         let result = export_csv(&metadata_refs, &test_path);
         assert!(result.is_ok(), "CSV export should succeed");
-        
+
         // Verify file was created
         assert!(test_path.exists(), "CSV file should be created");
-        
+
         // Verify content
         let content = fs::read_to_string(&test_path).expect("Should read CSV file");
         assert!(content.contains("key,value"), "CSV should have headers");
-        assert!(content.contains("test_key1,test_value1"), "CSV should contain data");
-        
+        assert!(
+            content.contains("test_key1,test_value1"),
+            "CSV should contain data"
+        );
+
         // Clean up
         let _ = fs::remove_file(&test_path);
     }
@@ -455,20 +471,23 @@ mod tests {
         let metadata_refs = get_test_metadata_refs(&metadata);
         let temp_dir = std::env::temp_dir();
         let test_path = temp_dir.join("test_export.yaml");
-        
+
         // Clean up any existing file
         let _ = fs::remove_file(&test_path);
-        
+
         let result = export_yaml(&metadata_refs, &test_path);
         assert!(result.is_ok(), "YAML export should succeed");
-        
+
         // Verify file was created
         assert!(test_path.exists(), "YAML file should be created");
-        
+
         // Verify content
         let content = fs::read_to_string(&test_path).expect("Should read YAML file");
-        assert!(content.contains("test_key1: test_value1"), "YAML should contain data");
-        
+        assert!(
+            content.contains("test_key1: test_value1"),
+            "YAML should contain data"
+        );
+
         // Clean up
         let _ = fs::remove_file(&test_path);
     }
@@ -477,13 +496,25 @@ mod tests {
     fn test_export_markdown_content() {
         let metadata = create_test_metadata();
         let metadata_refs = get_test_metadata_refs(&metadata);
-        
+
         let result = export_markdown(&metadata_refs);
-        
-        assert!(result.contains("# GGUF Metadata"), "Should have main header");
-        assert!(result.contains("## test\\_key1"), "Should escape markdown in headers");
-        assert!(result.contains("```base64"), "Should use base64 for binary data");
-        assert!(result.contains("```\ntest_value1\n```"), "Should format simple values");
+
+        assert!(
+            result.contains("# GGUF Metadata"),
+            "Should have main header"
+        );
+        assert!(
+            result.contains("## test\\_key1"),
+            "Should escape markdown in headers"
+        );
+        assert!(
+            result.contains("```base64"),
+            "Should use base64 for binary data"
+        );
+        assert!(
+            result.contains("```\ntest_value1\n```"),
+            "Should format simple values"
+        );
     }
 
     #[test]
@@ -492,20 +523,23 @@ mod tests {
         let metadata_refs = get_test_metadata_refs(&metadata);
         let temp_dir = std::env::temp_dir();
         let test_path = temp_dir.join("test_export.md");
-        
+
         // Clean up any existing file
         let _ = fs::remove_file(&test_path);
-        
+
         let result = export_markdown_to_file(&metadata_refs, &test_path);
         assert!(result.is_ok(), "Markdown export should succeed");
-        
+
         // Verify file was created
         assert!(test_path.exists(), "Markdown file should be created");
-        
+
         // Verify content
         let content = fs::read_to_string(&test_path).expect("Should read markdown file");
-        assert!(content.contains("# GGUF Metadata"), "Should contain markdown content");
-        
+        assert!(
+            content.contains("# GGUF Metadata"),
+            "Should contain markdown content"
+        );
+
         // Clean up
         let _ = fs::remove_file(&test_path);
     }
@@ -514,10 +548,10 @@ mod tests {
     fn test_export_html_success() {
         let metadata = create_test_metadata();
         let metadata_refs = get_test_metadata_refs(&metadata);
-        
+
         let result = export_html(&metadata_refs);
         assert!(result.is_ok(), "HTML export should succeed");
-        
+
         let html = result.unwrap();
         assert!(html.contains("<h1>"), "Should contain HTML headers");
         assert!(html.contains("<pre>"), "Should contain code blocks");
@@ -529,20 +563,20 @@ mod tests {
         let metadata_refs = get_test_metadata_refs(&metadata);
         let temp_dir = std::env::temp_dir();
         let test_path = temp_dir.join("test_export.html");
-        
+
         // Clean up any existing file
         let _ = fs::remove_file(&test_path);
-        
+
         let result = export_html_to_file(&metadata_refs, &test_path);
         assert!(result.is_ok(), "HTML export should succeed");
-        
+
         // Verify file was created
         assert!(test_path.exists(), "HTML file should be created");
-        
+
         // Verify content
         let content = fs::read_to_string(&test_path).expect("Should read HTML file");
         assert!(content.contains("<h1>"), "Should contain HTML content");
-        
+
         // Clean up
         let _ = fs::remove_file(&test_path);
     }
@@ -550,21 +584,27 @@ mod tests {
     #[test]
     fn test_file_extension_management() {
         let temp_dir = std::env::temp_dir();
-        
+
         // Test CSV extension handling
         let csv_path_no_ext = temp_dir.join("test_no_ext");
         let csv_path_wrong_ext = temp_dir.join("test_wrong.txt");
-        
+
         let metadata = create_test_metadata();
         let metadata_refs = get_test_metadata_refs(&metadata);
-        
+
         // Test that extensions are properly added/preserved
         let _ = export_csv(&metadata_refs, &csv_path_no_ext);
-        assert!(temp_dir.join("test_no_ext.csv").exists(), "Should add .csv extension");
-        
+        assert!(
+            temp_dir.join("test_no_ext.csv").exists(),
+            "Should add .csv extension"
+        );
+
         let _ = export_csv(&metadata_refs, &csv_path_wrong_ext);
-        assert!(csv_path_wrong_ext.exists(), "Should preserve existing extension");
-        
+        assert!(
+            csv_path_wrong_ext.exists(),
+            "Should preserve existing extension"
+        );
+
         // Clean up
         let _ = fs::remove_file(temp_dir.join("test_no_ext.csv"));
         let _ = fs::remove_file(&csv_path_wrong_ext);
@@ -574,11 +614,11 @@ mod tests {
     fn test_error_handling_invalid_path() {
         let metadata = create_test_metadata();
         let metadata_refs = get_test_metadata_refs(&metadata);
-        
+
         // Test with invalid path (empty path should cause an error)
         let invalid_path = Path::new("");
         let result = export_csv(&metadata_refs, invalid_path);
-        
+
         // The exact error depends on the OS, but it should fail
         assert!(result.is_err(), "Should fail with invalid path");
     }
@@ -590,8 +630,8 @@ mod tests {
         // Note: This might fail if no default editor is available, but the function should handle it gracefully
         // We're mainly testing that it doesn't panic and returns a Result
         match result {
-            Ok(_) => {}, // Success case
-            Err(_) => {}, // Error case is also acceptable (no default editor, etc.)
+            Ok(_) => {}  // Success case
+            Err(_) => {} // Error case is also acceptable (no default editor, etc.)
         }
     }
 
@@ -599,23 +639,26 @@ mod tests {
     fn test_export_pdf_error_handling() {
         let temp_dir = std::env::temp_dir();
         let test_path = temp_dir.join("test_export.pdf");
-        
+
         // Clean up any existing file
         let _ = fs::remove_file(&test_path);
-        
+
         // Test with simple markdown
         let result = export_pdf_from_markdown("# Test Header\n\nTest content", &test_path);
-        
+
         // PDF export might fail due to system dependencies, but should handle errors gracefully
         match result {
             Ok(_) => {
                 // If successful, verify file was created
                 assert!(test_path.exists(), "PDF file should be created on success");
                 let _ = fs::remove_file(&test_path);
-            },
+            }
             Err(e) => {
                 // Error is acceptable if PDF generation dependencies are not available
-                println!("PDF export failed (expected if dependencies not available): {}", e);
+                println!(
+                    "PDF export failed (expected if dependencies not available): {}",
+                    e
+                );
             }
         }
     }
@@ -624,14 +667,15 @@ mod tests {
     fn test_large_data_handling() {
         // Test with large data that should trigger base64 encoding
         let large_value = "x".repeat(2000);
-        let metadata = vec![
-            ("large_key".to_string(), large_value),
-        ];
+        let metadata = vec![("large_key".to_string(), large_value)];
         let metadata_refs = get_test_metadata_refs(&metadata);
-        
+
         let markdown = export_markdown(&metadata_refs);
-        assert!(markdown.contains("```base64"), "Large data should be base64 encoded");
-        
+        assert!(
+            markdown.contains("```base64"),
+            "Large data should be base64 encoded"
+        );
+
         // Test HTML export with large data
         let html_result = export_html(&metadata_refs);
         assert!(html_result.is_ok(), "HTML export should handle large data");

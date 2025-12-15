@@ -1,15 +1,14 @@
 use inspector_gguf::gui;
 use structopt::StructOpt;
 
-use std::path::PathBuf;
-use image::GenericImageView;
 use egui::IconData;
-
+use image::GenericImageView;
+use std::path::PathBuf;
 
 #[cfg(target_os = "windows")]
 fn set_console_title(title: &str) {
-    use winapi::um::wincon::SetConsoleTitleA;
     use std::ffi::CString;
+    use winapi::um::wincon::SetConsoleTitleA;
 
     let c_title = CString::new(title).unwrap();
     unsafe {
@@ -124,7 +123,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         // Metadata processing phase
         let metadata_start = std::time::Instant::now();
-        let metadata_result = inspector_gguf::format::load_gguf_metadata_with_full_content_sync(&model_path);
+        let metadata_result =
+            inspector_gguf::format::load_gguf_metadata_with_full_content_sync(&model_path);
         let metadata_duration = metadata_start.elapsed();
 
         let total_duration = profiling_start.elapsed();
@@ -236,7 +236,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .with_icon(icon),
             ..Default::default()
         };
-        
+
         let _ = eframe::run_native(
             "Inspector GGUF",
             native_options,

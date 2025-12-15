@@ -190,7 +190,7 @@ Key topics:
 ### Contributing
 - **[Contributing Guide](../CONTRIBUTING.md)** - How to contribute
 - **[Code of Conduct](../CODE_OF_CONDUCT.md)** - Community guidelines
-- **[License](../LICENSE)** - MIT License terms
+- **[License](../LICENSE)** - Apache-2.0 License terms
 
 ### Stay Updated
 - **[Releases](https://github.com/FerrisMind/inspector-gguf/releases)** - Latest versions and changelogs

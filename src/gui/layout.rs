@@ -264,7 +264,12 @@ pub fn get_adaptive_font_size(base_size: f32, ctx: &egui::Context) -> f32 {
 /// This function currently uses a heuristic approach for performance reasons.
 /// Future versions may implement precise text measurement using the egui font
 /// system for more accurate sizing.
-pub fn get_adaptive_button_width(_ui: &egui::Ui, text: &str, _font_size: f32, max_width: f32) -> f32 {
+pub fn get_adaptive_button_width(
+    _ui: &egui::Ui,
+    text: &str,
+    _font_size: f32,
+    max_width: f32,
+) -> f32 {
     // Simple heuristic: estimate width based on character count
     // This avoids potential deadlocks with font measurement
     let estimated_width = text.len() as f32 * 8.0 + 40.0; // ~8px per character + padding

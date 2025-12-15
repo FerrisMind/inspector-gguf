@@ -3,7 +3,7 @@ name = "inspector-gguf"
 version = "0.3.0"
 edition = "2024"
 description = "A powerful GGUF file inspection tool with a graphical and command-line interface"
-license = "MIT"
+license = "Apache-2.0"
 repository = "https://github.com/FerrisMind/inspector-gguf"
 readme = "README.md"
 keywords = ["gguf", "llm", "model", "inspector", "candle"]
@@ -27,17 +27,13 @@ exclude = [
     "CONTRIBUTING.md",
 ]
 
-# Игнорируемые зависимости для cargo-machete
 [package.metadata.cargo-machete]
 ignored = ["serde", "tokenizers", "winres"]
 
-# Configuration for docs.rs
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 targets = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "x86_64-apple-darwin"]
-
-# Для Windows: создаем GUI приложение без консольного окна
 
 [build-dependencies]
 winres = "0.1"
@@ -76,25 +72,15 @@ tempfile = "3.0"
 default = []
 
 [profile.release]
-# Высокая оптимизация производительности
 opt-level = 3
-# Link Time Optimization для лучшей оптимизации кода
 lto = "thin"
-# Минимальное количество codegen units для лучшей оптимизации
 codegen-units = 1
-# Удаление отладочной информации для уменьшения размера
 strip = true
-# Отключение проверки переполнения для производительности
 overflow-checks = false
-# Использование panic = unwind для совместимости
 panic = "unwind"
-# Отключение инкрементальной компиляции
 incremental = false
-# Отключение отладочной информации
 debug = false
-# Отключение debug assertions
 debug-assertions = false
-# Отключение rpath
 rpath = false
 
 [profile.profiling]

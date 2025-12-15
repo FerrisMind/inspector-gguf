@@ -30,6 +30,8 @@
     "messages": {
         "loading": "Carregando arquivo...",
         "no_metadata": "Metadados não disponíveis",
+        "empty_drop": "Arraste um arquivo GGUF aqui ou clique em Carregar",
+        "export_hint": "Carregue um GGUF para habilitar exportações",
         "export_failed": "Falha na exportação: {0}",
         "file_open_error": "Falha ao abrir arquivo: {0}",
         "parsing_error": "Erro de análise GGUF: {0}",
@@ -43,11 +45,16 @@
         "language": "Idioma",
         "language_description": "Selecione o idioma da interface"
     },
+    "sidebar": {
+        "files": "Arquivos",
+        "export": "Exportar",
+        "settings": "Configurações"
+    },
     "about": {
         "title": "Sobre Inspector GGUF",
         "description": "Uma ferramenta poderosa para inspeção de arquivos GGUF",
         "built_with": "Construído com Rust e egui",
-        "license": "Licença: MIT",
+        "license": "Licença: Apache-2.0",
         "copyright": "© 2025 FerrisMind",
         "check_updates": "Verificar atualizações",
         "github": "GitHub"
@@ -83,5 +90,12 @@
     "info": {
         "third_party_components": "Esta aplicação usa componentes de terceiros",
         "open_source_licenses": "licenciados sob várias licenças de código aberto."
+    },
+    "tooltips": {
+        "tokenizer": {
+            "chat_template": "Modelo de prompt original usado pelo tokenizador",
+            "ggml_tokens": "Entradas de vocabulário do tokenizador (podem ser grandes)",
+            "ggml_merges": "Regras de mesclagem do tokenizador derivadas do GGML"
+        }
     }
 }

@@ -1,7 +1,7 @@
 //! # Inspector GGUF
 //!
 //! A powerful GGUF file inspection tool with both graphical and command-line interfaces.
-//! Inspector GGUF provides comprehensive analysis of GGUF (GPT-Generated Unified Format) 
+//! Inspector GGUF provides comprehensive analysis of GGUF (GPT-Generated Unified Format)
 //! model files used in machine learning and AI development.
 //!
 //! ## Features
@@ -109,7 +109,3 @@
 pub mod format;
 pub mod gui;
 pub mod localization;
-
-
-
-

@@ -247,7 +247,7 @@ pub fn load_custom_font(ctx: &egui::Context) {
 pub fn apply_inspector_theme(ctx: &egui::Context) {
     // Import the adaptive font size function from layout module
     use super::layout::get_adaptive_font_size;
-    
+
     let mut style = (*ctx.style()).clone();
     let mut visuals = egui::Visuals::dark();
 
