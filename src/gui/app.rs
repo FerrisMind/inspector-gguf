@@ -932,7 +932,7 @@ impl eframe::App for GgufApp {
                 .show(ctx, |ui| {
                     ui.vertical(|ui| {
                         ui.heading(egui::RichText::new(self.t("app.title")).size(get_adaptive_font_size(18.0, ctx)));
-                        ui.label(egui::RichText::new(format!("{}: 0.3.0", self.t("app.version"))).size(get_adaptive_font_size(14.0, ctx)));
+                        ui.label(egui::RichText::new(format!("{}: 0.3.1", self.t("app.version"))).size(get_adaptive_font_size(14.0, ctx)));
                         ui.label(egui::RichText::new(self.t("about.description")).size(get_adaptive_font_size(14.0, ctx)));
                         ui.label(egui::RichText::new(self.t("about.built_with")).size(get_adaptive_font_size(14.0, ctx)));
                         ui.add_space(get_adaptive_font_size(8.0, ctx));

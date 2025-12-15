@@ -196,9 +196,9 @@ cat > Inspector-GGUF.app/Contents/Info.plist << EOF
     <key>CFBundleName</key>
     <string>Inspector GGUF</string>
     <key>CFBundleVersion</key>
-    <string>0.3.0</string>
+    <string>0.3.1</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.3.0</string>
+    <string>0.3.1</string>
 </dict>
 </plist>
 EOF
@@ -228,7 +228,7 @@ cp LICENSE inspector-gguf-deb/usr/share/doc/inspector-gguf/
 # Create control file
 cat > inspector-gguf-deb/DEBIAN/control << EOF
 Package: inspector-gguf
-Version: 0.3.0
+Version: 0.3.1
 Section: utils
 Priority: optional
 Architecture: amd64
@@ -240,7 +240,7 @@ Description: A powerful GGUF file inspection tool
 EOF
 
 # Build DEB package
-dpkg-deb --build inspector-gguf-deb inspector-gguf_0.3.0_amd64.deb
+dpkg-deb --build inspector-gguf-deb inspector-gguf_0.3.1_amd64.deb
 ```
 
 #### Create RPM Package (CentOS/RHEL/Fedora)
@@ -254,7 +254,7 @@ rpmdev-setuptree
 # Create spec file
 cat > ~/rpmbuild/SPECS/inspector-gguf.spec << EOF
 Name:           inspector-gguf
-Version:        0.3.0
+Version:        0.3.1
 Release:        1%{?dist}
 Summary:        A powerful GGUF file inspection tool
 
@@ -286,7 +286,7 @@ cp target/release/inspector-gguf %{buildroot}%{_bindir}/
 %license LICENSE
 
 %changelog
-* Wed Jan 01 2025 FerrisMind <contact@ferrismind.com> - 0.3.0-1
+* Wed Jan 01 2025 FerrisMind <contact@ferrismind.com> - 0.3.1-1
 - Initial package
 EOF
 
@@ -447,7 +447,7 @@ cargo search inspector-gguf
 class InspectorGguf < Formula
   desc "A powerful GGUF file inspection tool"
   homepage "https://github.com/FerrisMind/inspector-gguf"
-  url "https://github.com/FerrisMind/inspector-gguf/archive/v0.3.0.tar.gz"
+  url "https://github.com/FerrisMind/inspector-gguf/archive/v0.3.1.tar.gz"
   sha256 "..."
   license "Apache-2.0"
 
@@ -470,7 +470,7 @@ end
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
     <id>inspector-gguf</id>
-    <version>0.3.0</version>
+    <version>0.3.1</version>
     <title>Inspector GGUF</title>
     <authors>FerrisMind</authors>
     <description>A powerful GGUF file inspection tool with graphical and command-line interface</description>

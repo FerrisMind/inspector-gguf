@@ -292,7 +292,7 @@ pub fn render_about_dialog<T: LanguageProvider>(
                     egui::RichText::new(app.t("app.title")).size(get_adaptive_font_size(18.0, ctx)),
                 );
                 ui.label(
-                    egui::RichText::new(format!("{}: 0.3.0", app.t("app.version")))
+                    egui::RichText::new(format!("{}: 0.3.1", app.t("app.version")))
                         .size(get_adaptive_font_size(14.0, ctx)),
                 );
                 ui.label(
