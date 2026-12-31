@@ -98,14 +98,14 @@ use std::sync::{Arc, Mutex};
 /// use std::sync::{Arc, Mutex};
 ///
 /// fn render_app_sidebar<T: LanguageProvider>(
-///     ctx: &egui::Context,
+///     ui: &mut egui::Ui,
 ///     app: &T,
 ///     // ... other parameters
 /// ) {
-///     egui::SidePanel::left("main_sidebar")
+///     egui::Panel::left("main_sidebar")
 ///         .resizable(false)
-///         .show(ctx, |ui| {
-///             // render_sidebar(ctx, ui, app, /* ... parameters */);
+///         .show(ui, |ui| {
+///             // render_sidebar(ui.ctx(), ui, app, /* ... parameters */);
 ///         });
 /// }
 /// ```

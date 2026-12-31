@@ -105,12 +105,12 @@ pub fn render_settings_dialog<T: LanguageProvider>(
     localization_manager: &mut LocalizationManager,
 ) {
     // Calculate adaptive window size based on content
-    let base_width: f32 = if ctx.screen_rect().width() >= 1440.0 {
+    let base_width: f32 = if ctx.content_rect().width() >= 1440.0 {
         500.0
     } else {
         400.0
     };
-    let base_height: f32 = if ctx.screen_rect().width() >= 1440.0 {
+    let base_height: f32 = if ctx.content_rect().width() >= 1440.0 {
         400.0
     } else {
         300.0
@@ -270,12 +270,12 @@ pub fn render_about_dialog<T: LanguageProvider>(
     update_status: &mut Option<String>,
 ) {
     // Calculate adaptive window size based on content
-    let base_width: f32 = if ctx.screen_rect().width() >= 1440.0 {
+    let base_width: f32 = if ctx.content_rect().width() >= 1440.0 {
         550.0
     } else {
         450.0
     };
-    let base_height: f32 = if ctx.screen_rect().width() >= 1440.0 {
+    let base_height: f32 = if ctx.content_rect().width() >= 1440.0 {
         450.0
     } else {
         380.0
@@ -371,7 +371,6 @@ pub fn render_about_dialog<T: LanguageProvider>(
                         )
                         .clicked()
                     {
-                        *update_status = Some(app.t("messages.checking_updates"));
                         ctx.request_repaint();
 
                         match check_for_updates() {
@@ -503,7 +502,7 @@ pub fn render_about_dialog<T: LanguageProvider>(
 /// use eframe::egui;
 ///
 /// fn handle_content_panels(
-///     ctx: &egui::Context,
+///     ui: &mut egui::Ui,
 ///     selected_chat_template: &mut Option<String>,
 ///     selected_ggml_tokens: &mut Option<String>,
 ///     selected_ggml_merges: &mut Option<String>,
@@ -513,7 +512,7 @@ pub fn render_about_dialog<T: LanguageProvider>(
 ///     let t_ggml_merges = "GGML Merges";
 ///
 ///     render_right_side_panels(
-///         ctx,
+///         ui,
 ///         selected_chat_template,
 ///         selected_ggml_tokens,
 ///         selected_ggml_merges,
@@ -524,7 +523,7 @@ pub fn render_about_dialog<T: LanguageProvider>(
 /// }
 /// ```
 pub fn render_right_side_panels(
-    ctx: &egui::Context,
+    ui: &mut egui::Ui,
     selected_chat_template: &mut Option<String>,
     selected_ggml_tokens: &mut Option<String>,
     selected_ggml_merges: &mut Option<String>,
@@ -532,30 +531,31 @@ pub fn render_right_side_panels(
     t_ggml_tokens: &str,
     t_ggml_merges: &str,
 ) {
+    let ctx = &ui.ctx().clone();
     // Панель для chat template
     if selected_chat_template.is_some() {
-        let right_panel_width = if ctx.screen_rect().width() >= 1920.0 {
+        let right_panel_width = if ctx.content_rect().width() >= 1920.0 {
             500.0
-        } else if ctx.screen_rect().width() >= 1440.0 {
+        } else if ctx.content_rect().width() >= 1440.0 {
             450.0
         } else {
             400.0
         };
         // Адаптивная минимальная ширина панели
-        let right_panel_min_width = if ctx.screen_rect().width() >= 1920.0 {
+        let right_panel_min_width = if ctx.content_rect().width() >= 1920.0 {
             450.0 // На больших экранах минимум 450px
-        } else if ctx.screen_rect().width() >= 1440.0 {
+        } else if ctx.content_rect().width() >= 1440.0 {
             400.0 // На средних экранах минимум 400px
-        } else if ctx.screen_rect().width() >= 1024.0 {
+        } else if ctx.content_rect().width() >= 1024.0 {
             350.0 // На планшетах минимум 350px
         } else {
             300.0 // На маленьких экранах минимум 300px
         };
-        egui::SidePanel::right("chat_template_panel")
+        egui::Panel::right("chat_template_panel")
             .resizable(true)
-            .default_width(right_panel_width)
-            .min_width(right_panel_min_width)
-            .show(ctx, |ui| {
+            .default_size(right_panel_width)
+            .min_size(right_panel_min_width)
+            .show(ui, |ui| {
                 ui.vertical(|ui| {
                     ui.add_space(4.0); // Отступ сверху для заголовка
 
@@ -609,28 +609,28 @@ pub fn render_right_side_panels(
 
     // Панель для ggml tokens
     if selected_ggml_tokens.is_some() {
-        let right_panel_width = if ctx.screen_rect().width() >= 1920.0 {
+        let right_panel_width = if ctx.content_rect().width() >= 1920.0 {
             500.0
-        } else if ctx.screen_rect().width() >= 1440.0 {
+        } else if ctx.content_rect().width() >= 1440.0 {
             450.0
         } else {
             400.0
         };
         // Адаптивная минимальная ширина панели
-        let right_panel_min_width = if ctx.screen_rect().width() >= 1920.0 {
+        let right_panel_min_width = if ctx.content_rect().width() >= 1920.0 {
             450.0 // На больших экранах минимум 450px
-        } else if ctx.screen_rect().width() >= 1440.0 {
+        } else if ctx.content_rect().width() >= 1440.0 {
             400.0 // На средних экранах минимум 400px
-        } else if ctx.screen_rect().width() >= 1024.0 {
+        } else if ctx.content_rect().width() >= 1024.0 {
             350.0 // На планшетах минимум 350px
         } else {
             300.0 // На маленьких экранах минимум 300px
         };
-        egui::SidePanel::right("ggml_tokens_panel")
+        egui::Panel::right("ggml_tokens_panel")
             .resizable(true)
-            .default_width(right_panel_width)
-            .min_width(right_panel_min_width)
-            .show(ctx, |ui| {
+            .default_size(right_panel_width)
+            .min_size(right_panel_min_width)
+            .show(ui, |ui| {
                 ui.vertical(|ui| {
                     ui.add_space(4.0); // Отступ сверху для заголовка
 
@@ -684,28 +684,28 @@ pub fn render_right_side_panels(
 
     // Панель для ggml merges
     if selected_ggml_merges.is_some() {
-        let right_panel_width = if ctx.screen_rect().width() >= 1920.0 {
+        let right_panel_width = if ctx.content_rect().width() >= 1920.0 {
             500.0
-        } else if ctx.screen_rect().width() >= 1440.0 {
+        } else if ctx.content_rect().width() >= 1440.0 {
             450.0
         } else {
             400.0
         };
         // Адаптивная минимальная ширина панели
-        let right_panel_min_width = if ctx.screen_rect().width() >= 1920.0 {
+        let right_panel_min_width = if ctx.content_rect().width() >= 1920.0 {
             450.0 // На больших экранах минимум 450px
-        } else if ctx.screen_rect().width() >= 1440.0 {
+        } else if ctx.content_rect().width() >= 1440.0 {
             400.0 // На средних экранах минимум 400px
-        } else if ctx.screen_rect().width() >= 1024.0 {
+        } else if ctx.content_rect().width() >= 1024.0 {
             350.0 // На планшетах минимум 350px
         } else {
             300.0 // На маленьких экранах минимум 300px
         };
-        egui::SidePanel::right("ggml_merges_panel")
+        egui::Panel::right("ggml_merges_panel")
             .resizable(true)
-            .default_width(right_panel_width)
-            .min_width(right_panel_min_width)
-            .show(ctx, |ui| {
+            .default_size(right_panel_width)
+            .min_size(right_panel_min_width)
+            .show(ui, |ui| {
                 ui.vertical(|ui| {
                     ui.add_space(4.0); // Отступ сверху для заголовка
 

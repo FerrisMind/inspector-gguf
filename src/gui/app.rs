@@ -150,7 +150,8 @@ impl Default for GgufApp {
 }
 
 impl eframe::App for GgufApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = &ui.ctx().clone();
         puffin::GlobalProfiler::lock().new_frame();
 
         // Load custom font and apply theme
@@ -203,7 +204,7 @@ impl eframe::App for GgufApp {
 
         // Render right-side panels for special content
         dialogs::render_right_side_panels(
-            ctx,
+            ui,
             &mut self.selected_chat_template,
             &mut self.selected_ggml_tokens,
             &mut self.selected_ggml_merges,
@@ -213,10 +214,10 @@ impl eframe::App for GgufApp {
         );
 
         // Render sidebar panel using the dedicated function
-        egui::SidePanel::left("inspector_toolkit")
+        egui::Panel::left("inspector_toolkit")
             .resizable(false)
-            .exact_width(get_sidebar_width(ctx))
-            .show(ctx, |ui| {
+            .exact_size(get_sidebar_width(ctx))
+            .show(ui, |ui| {
                 // Render sidebar directly to avoid borrowing issues
                 // Add top spacing
                 ui.add_space(get_adaptive_font_size(16.0, ctx));
@@ -334,7 +335,7 @@ impl eframe::App for GgufApp {
 
                             ui.scope(|ui| {
                                 ui.set_min_width(button_width);
-                                let mut style = (*ui.ctx().style()).clone();
+                                let mut style = ui.style().as_ref().clone();
                                 style.spacing.button_padding = egui::vec2(12.0, 8.0);
                                 let inactive_fill =
                                     egui::Color32::from_rgba_unmultiplied(255, 255, 255, 10);
@@ -464,16 +465,56 @@ impl eframe::App for GgufApp {
         // Render central content panel using the dedicated function
         egui::CentralPanel::default()
             .frame(
-                egui::Frame::central_panel(&ctx.style()).fill(egui::Color32::from_rgb(12, 18, 26)),
+                egui::Frame::central_panel(&ctx.global_style())
+                    .fill(egui::Color32::from_rgb(12, 18, 26)),
             )
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 // Handle drag and drop
                 let dropped = ctx.input(|i| i.raw.dropped_files.clone());
                 if !dropped.is_empty() {
                     for df in dropped {
-                        if !self.loading
-                            && let Some(path) = df.path
-                        {
+                        if !self.loading {
+                            let dropped_path = df.path();
+                            let path = if dropped_path.exists() {
+                                dropped_path.to_path_buf()
+                            } else {
+                                // On the web (or for virtual files) read the dropped bytes
+                                // and persist them to a temporary file.
+                                match df.bytes() {
+                                    Ok(bytes) => {
+                                        let file_name = dropped_path
+                                            .file_name()
+                                            .map(std::path::PathBuf::from)
+                                            .unwrap_or_else(|| {
+                                                std::path::PathBuf::from("dropped.gguf")
+                                            });
+                                        let tmp = std::env::temp_dir().join(file_name);
+                                        match std::fs::write(&tmp, &bytes) {
+                                            Ok(_) => tmp,
+                                            Err(e) => {
+                                                eprintln!(
+                                                    "{}",
+                                                    self.t_with_args(
+                                                        "messages.file_open_error",
+                                                        &[&e.to_string()]
+                                                    )
+                                                );
+                                                continue;
+                                            }
+                                        }
+                                    }
+                                    Err(e) => {
+                                        eprintln!(
+                                            "{}",
+                                            self.t_with_args(
+                                                "messages.file_open_error",
+                                                &[&e.to_string()]
+                                            )
+                                        );
+                                        continue;
+                                    }
+                                }
+                            };
                             self.loading = true;
                             *self.loading_progress.lock().unwrap() = 0.0;
                             *self.loading_result.lock().unwrap() = None;
@@ -484,27 +525,6 @@ impl eframe::App for GgufApp {
                                 progress_clone,
                                 result_clone,
                             );
-                        } else if let Some(bytes) = df.bytes {
-                            // Save to temporary file and load
-                            let tmp = std::env::temp_dir().join(&df.name);
-                            match std::fs::write(&tmp, &*bytes) {
-                                Ok(_) => {
-                                    self.loading = true;
-                                    *self.loading_progress.lock().unwrap() = 0.0;
-                                    *self.loading_result.lock().unwrap() = None;
-                                    let progress_clone = Arc::clone(&self.loading_progress);
-                                    let result_clone = Arc::clone(&self.loading_result);
-                                    crate::gui::loader::load_gguf_metadata_async(
-                                        tmp,
-                                        progress_clone,
-                                        result_clone,
-                                    );
-                                }
-                                Err(e) => eprintln!(
-                                    "{}",
-                                    self.t_with_args("messages.file_open_error", &[&e.to_string()])
-                                ),
-                            }
                         }
                     }
                 }
@@ -563,6 +583,8 @@ impl eframe::App for GgufApp {
                         self.filter.clear();
                     }
                 });
+
+                ui.add_space(get_adaptive_font_size(16.0, ctx));
 
                 // Pre-compute translated strings to avoid borrowing issues
                 let view_text = self.t("buttons.view");
@@ -703,7 +725,7 @@ impl eframe::App for GgufApp {
                         if first {
                             ctx.request_repaint_after(std::time::Duration::from_millis(16));
 
-                            let drop_height = get_adaptive_font_size(220.0, ctx).max(180.0);
+                            let drop_height = get_adaptive_font_size(300.0, ctx).max(260.0);
                             let drop_size = egui::vec2(ui.available_width(), drop_height);
                             let (rect, response) =
                                 ui.allocate_exact_size(drop_size, egui::Sense::click());
@@ -715,85 +737,84 @@ impl eframe::App for GgufApp {
                             let rounding = egui::CornerRadius::same(14);
                             let stroke = egui::Stroke::new(2.0 + pulse, base_color);
 
-                            let painter = ui.painter();
-                            painter.rect(rect, rounding, fill_color, stroke, egui::StrokeKind::Outside);
-                            if response.hovered() {
-                                painter.rect_stroke(
-                                    rect.shrink(3.0),
+                            {
+                                let painter = ui.painter();
+                                painter.rect(
+                                    rect,
                                     rounding,
-                                    egui::Stroke::new(
-                                        2.5 + pulse,
-                                        GADGET_YELLOW.linear_multiply(1.1),
-                                    ),
-                                    egui::StrokeKind::Outside,
+                                    fill_color,
+                                    stroke,
+                                    egui::StrokeKind::Inside,
                                 );
+                                if response.hovered() {
+                                    painter.rect_stroke(
+                                        rect.shrink(3.0),
+                                        rounding,
+                                        egui::Stroke::new(
+                                            2.5 + pulse,
+                                            GADGET_YELLOW.linear_multiply(1.1),
+                                        ),
+                                        egui::StrokeKind::Inside,
+                                    );
+                                }
                             }
 
-                            let drop_button_width = rect.width().min(260.0);
-                            let drop_button_height = get_adaptive_font_size(34.0, ctx);
-                            let drop_button_size =
-                                egui::vec2(drop_button_width, drop_button_height);
+                            let drop_button_size = egui::vec2(
+                                rect.width().min(260.0),
+                                get_adaptive_font_size(34.0, ctx),
+                            );
+                            let inner_rect = rect.shrink(get_adaptive_font_size(24.0, ctx));
 
-                            let inner_rect = rect.shrink(28.0);
-                            egui::Area::new("drop_area_content".into())
-                                .fixed_pos(inner_rect.left_top())
-                                .show(ctx, |ui| {
-                                    ui.set_min_size(inner_rect.size());
-                                    ui.set_max_size(inner_rect.size());
-                                    ui.vertical_centered(|ui| {
-                                        ui.add_space(get_adaptive_font_size(12.0, ctx));
-                                        ui.label(
-                                            egui::RichText::new(egui_phosphor::regular::CLOUD_ARROW_UP)
-                                                .size(get_adaptive_font_size(54.0, ctx))
-                                                .color(GADGET_YELLOW),
-                                        );
-                                        ui.add_space(get_adaptive_font_size(10.0, ctx));
-                                        ui.label(
-                                            egui::RichText::new(self.t("messages.empty_drop"))
-                                                .size(get_adaptive_font_size(19.0, ctx))
-                                                .strong()
-                                                .color(egui::Color32::WHITE),
-                                        );
-                                        ui.add_space(get_adaptive_font_size(6.0, ctx));
-                                        ui.label(
-                                            egui::RichText::new(no_metadata_text.clone())
-                                                .size(get_adaptive_font_size(14.0, ctx))
-                                                .color(TECH_GRAY),
-                                        );
-                                        ui.add_space(get_adaptive_font_size(18.0, ctx));
-                                        let action_button = egui::Button::new(
-                                            egui::RichText::new(format!(
-                                                "{} {}",
-                                                egui_phosphor::regular::FOLDER_OPEN,
-                                                self.t("buttons.load")
-                                            ))
-                                            .size(get_adaptive_font_size(16.0, ctx))
-                                            .strong(),
+                            let mut open_dialog = false;
+                            ui.scope_builder(
+                                egui::UiBuilder::new()
+                                    .max_rect(inner_rect)
+                                    .layout(egui::Layout::top_down(egui::Align::Center)),
+                                |ui| {
+                                    ui.set_clip_rect(inner_rect);
+                                    ui.add_space(get_adaptive_font_size(18.0, ctx));
+                                    ui.label(
+                                        egui::RichText::new(
+                                            egui_phosphor::regular::CLOUD_ARROW_UP,
                                         )
-                                        .min_size(drop_button_size)
-                                        .corner_radius(egui::CornerRadius::same(10))
-                                        .fill(GADGET_YELLOW.linear_multiply(0.28))
-                                        .stroke(egui::Stroke::new(1.5, GADGET_YELLOW));
+                                        .size(get_adaptive_font_size(54.0, ctx))
+                                        .color(GADGET_YELLOW),
+                                    );
+                                    ui.add_space(get_adaptive_font_size(8.0, ctx));
+                                    ui.label(
+                                        egui::RichText::new(self.t("messages.empty_drop"))
+                                            .size(get_adaptive_font_size(19.0, ctx))
+                                            .strong()
+                                            .color(egui::Color32::WHITE),
+                                    );
+                                    ui.add_space(get_adaptive_font_size(6.0, ctx));
+                                    ui.label(
+                                        egui::RichText::new(no_metadata_text.clone())
+                                            .size(get_adaptive_font_size(14.0, ctx))
+                                            .color(TECH_GRAY),
+                                    );
+                                    ui.add_space(get_adaptive_font_size(14.0, ctx));
+                                    let action_button = egui::Button::new(
+                                        egui::RichText::new(format!(
+                                            "{} {}",
+                                            egui_phosphor::regular::FOLDER_OPEN,
+                                            self.t("buttons.load")
+                                        ))
+                                        .size(get_adaptive_font_size(16.0, ctx))
+                                        .strong(),
+                                    )
+                                    .min_size(drop_button_size)
+                                    .corner_radius(egui::CornerRadius::same(10))
+                                    .fill(GADGET_YELLOW.linear_multiply(0.28))
+                                    .stroke(egui::Stroke::new(1.5, GADGET_YELLOW));
 
-                                        if ui.add(action_button).clicked()
-                                            && !self.loading
-                                            && let Some(path) = rfd::FileDialog::new().pick_file()
-                                        {
-                                            self.loading = true;
-                                            *self.loading_progress.lock().unwrap() = 0.0;
-                                            *self.loading_result.lock().unwrap() = None;
-                                            let progress_clone = Arc::clone(&self.loading_progress);
-                                            let result_clone = Arc::clone(&self.loading_result);
-                                            crate::gui::loader::load_gguf_metadata_async(
-                                                path,
-                                                progress_clone,
-                                                result_clone,
-                                            );
-                                        }
-                                    });
-                                });
+                                    if ui.add(action_button).clicked() {
+                                        open_dialog = true;
+                                    }
+                                },
+                            );
 
-                            if response.clicked()
+                            if (open_dialog || response.clicked())
                                 && !self.loading
                                 && let Some(path) = rfd::FileDialog::new().pick_file()
                             {
@@ -817,12 +838,12 @@ impl eframe::App for GgufApp {
 
         // Settings dialog
         if self.show_settings {
-            let base_width: f32 = if ctx.screen_rect().width() >= 1440.0 {
+            let base_width: f32 = if ctx.content_rect().width() >= 1440.0 {
                 500.0
             } else {
                 400.0
             };
-            let base_height: f32 = if ctx.screen_rect().width() >= 1440.0 {
+            let base_height: f32 = if ctx.content_rect().width() >= 1440.0 {
                 400.0
             } else {
                 300.0
@@ -913,12 +934,12 @@ impl eframe::App for GgufApp {
 
         // About dialog
         if self.show_about {
-            let base_width: f32 = if ctx.screen_rect().width() >= 1440.0 {
+            let base_width: f32 = if ctx.content_rect().width() >= 1440.0 {
                 550.0
             } else {
                 450.0
             };
-            let base_height: f32 = if ctx.screen_rect().width() >= 1440.0 {
+            let base_height: f32 = if ctx.content_rect().width() >= 1440.0 {
                 450.0
             } else {
                 380.0

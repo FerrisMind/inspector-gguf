@@ -34,9 +34,9 @@
 //! fn create_sidebar(ctx: &egui::Context, ui: &mut egui::Ui) {
 //!     let width = get_sidebar_width(ctx);
 //!     
-//!     egui::SidePanel::left("sidebar")
-//!         .exact_width(width)
-//!         .show(ctx, |ui| {
+//!     egui::Panel::left("sidebar")
+//!         .exact_size(width)
+//!         .show(ui, |ui| {
 //!             // Sidebar content
 //!         });
 //! }
@@ -88,13 +88,13 @@ use eframe::egui;
 /// use inspector_gguf::gui::get_sidebar_width;
 /// use eframe::egui;
 ///
-/// fn render_sidebar(ctx: &egui::Context) {
+/// fn render_sidebar(ctx: &egui::Context, ui: &mut egui::Ui) {
 ///     let width = get_sidebar_width(ctx);
 ///     
-///     egui::SidePanel::left("main_sidebar")
+///     egui::Panel::left("main_sidebar")
 ///         .resizable(false)
-///         .exact_width(width)
-///         .show(ctx, |ui| {
+///         .exact_size(width)
+///         .show(ui, |ui| {
 ///             ui.label("Sidebar content");
 ///         });
 /// }
@@ -114,17 +114,13 @@ use eframe::egui;
 /// }
 /// ```
 pub fn get_sidebar_width(ctx: &egui::Context) -> f32 {
-    let screen_size = ctx.screen_rect().width();
-    // Минимальная ширина - 120px, максимальная - 200px
-    // Для экранов шире 1920px используем 15% ширины экрана
+    let screen_size = ctx.content_rect().width();
+    // Минимальная ширина - 160px, чтобы подписи кнопок не переносились.
+    // Для экранов шире 1920px используем 15% ширины экрана.
     if screen_size >= 1920.0 {
-        (screen_size * 0.15).clamp(120.0, 200.0)
-    } else if screen_size >= 1440.0 {
-        160.0 // Средний размер для 1440p
-    } else if screen_size >= 1024.0 {
-        140.0 // Для планшетов/маленьких десктопов
+        (screen_size * 0.15).clamp(160.0, 200.0)
     } else {
-        120.0 // Минимальный размер
+        160.0
     }
 }
 
@@ -187,7 +183,7 @@ pub fn get_sidebar_width(ctx: &egui::Context) -> f32 {
 /// }
 /// ```
 pub fn get_adaptive_font_size(base_size: f32, ctx: &egui::Context) -> f32 {
-    let screen_size = ctx.screen_rect().width();
+    let screen_size = ctx.content_rect().width();
     let scale_factor = if screen_size >= 1920.0 {
         1.2 // Увеличиваем на 20% для 4K
     } else if screen_size >= 1440.0 {

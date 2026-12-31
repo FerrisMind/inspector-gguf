@@ -49,20 +49,20 @@
 //! use std::sync::{Arc, Mutex};
 //!
 //! fn render_main_ui<T: LanguageProvider>(
-//!     ctx: &egui::Context,
+//!     ui: &mut egui::Ui,
 //!     app: &mut T,
 //!     // ... other parameters
 //! ) {
 //!     // Sidebar panel
-//!     egui::SidePanel::left("sidebar")
-//!         .show(ctx, |ui| {
-//!             // render_sidebar(ctx, ui, app, /* ... other params */);
+//!     egui::Panel::left("sidebar")
+//!         .show(ui, |ui| {
+//!             // render_sidebar(ui.ctx(), ui, app, /* ... other params */);
 //!         });
 //!
 //!     // Main content panel
 //!     egui::CentralPanel::default()
-//!         .show(ctx, |ui| {
-//!             // render_content_panel(ctx, ui, app, /* ... other params */);
+//!         .show(ui, |ui| {
+//!             // render_content_panel(ui.ctx(), ui, app, /* ... other params */);
 //!         });
 //! }
 //! ```

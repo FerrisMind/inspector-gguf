@@ -571,8 +571,8 @@ mod tests {
 
     #[test]
     fn test_translation_loader_creation() {
+        // Just verify it can be created
         let _loader = TranslationLoader::new();
-        assert!(true); // Just verify it can be created
     }
 
     #[test]

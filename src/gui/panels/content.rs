@@ -105,13 +105,13 @@ use std::sync::{Arc, Mutex};
 /// use std::sync::{Arc, Mutex};
 ///
 /// fn render_main_content<T: LanguageProvider>(
-///     ctx: &egui::Context,
+///     ui: &mut egui::Ui,
 ///     app: &T,
 ///     // ... other parameters
 /// ) {
 ///     egui::CentralPanel::default()
-///         .show(ctx, |ui| {
-///             // render_content_panel(ctx, ui, app, /* ... parameters */);
+///         .show(ui, |ui| {
+///             // render_content_panel(ui.ctx(), ui, app, /* ... parameters */);
 ///         });
 /// }
 /// ```
@@ -134,31 +134,47 @@ pub fn render_content_panel<T: LanguageProvider>(
     if !dropped.is_empty() {
         for df in dropped {
             if !*loading {
-                if let Some(path) = df.path {
-                    *loading = true;
-                    *loading_progress.lock().unwrap() = 0.0;
-                    *loading_result.lock().unwrap() = None;
-                    let progress_clone = Arc::clone(loading_progress);
-                    let result_clone = Arc::clone(loading_result);
-                    load_gguf_metadata_async(path, progress_clone, result_clone);
-                } else if let Some(bytes) = df.bytes {
-                    // Сохраняем во временный файл и загружаем
-                    let tmp = std::env::temp_dir().join(&df.name);
-                    match std::fs::write(&tmp, &*bytes) {
-                        Ok(_) => {
-                            *loading = true;
-                            *loading_progress.lock().unwrap() = 0.0;
-                            *loading_result.lock().unwrap() = None;
-                            let progress_clone = Arc::clone(loading_progress);
-                            let result_clone = Arc::clone(loading_result);
-                            load_gguf_metadata_async(tmp, progress_clone, result_clone);
+                let dropped_path = df.path();
+                let path = if dropped_path.exists() {
+                    dropped_path.to_path_buf()
+                } else {
+                    // Сохраняем содержимое дропнутого файла во временный файл и загружаем
+                    match df.bytes() {
+                        Ok(bytes) => {
+                            let file_name = dropped_path
+                                .file_name()
+                                .map(std::path::PathBuf::from)
+                                .unwrap_or_else(|| std::path::PathBuf::from("dropped.gguf"));
+                            let tmp = std::env::temp_dir().join(file_name);
+                            match std::fs::write(&tmp, &bytes) {
+                                Ok(_) => tmp,
+                                Err(e) => {
+                                    eprintln!(
+                                        "{}",
+                                        app.t_with_args(
+                                            "messages.file_open_error",
+                                            &[&e.to_string()]
+                                        )
+                                    );
+                                    continue;
+                                }
+                            }
                         }
-                        Err(e) => eprintln!(
-                            "{}",
-                            app.t_with_args("messages.file_open_error", &[&e.to_string()])
-                        ),
+                        Err(e) => {
+                            eprintln!(
+                                "{}",
+                                app.t_with_args("messages.file_open_error", &[&e.to_string()])
+                            );
+                            continue;
+                        }
                     }
-                }
+                };
+                *loading = true;
+                *loading_progress.lock().unwrap() = 0.0;
+                *loading_result.lock().unwrap() = None;
+                let progress_clone = Arc::clone(loading_progress);
+                let result_clone = Arc::clone(loading_result);
+                load_gguf_metadata_async(path, progress_clone, result_clone);
             }
         }
     }

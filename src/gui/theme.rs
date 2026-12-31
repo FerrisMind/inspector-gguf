@@ -248,7 +248,7 @@ pub fn apply_inspector_theme(ctx: &egui::Context) {
     // Import the adaptive font size function from layout module
     use super::layout::get_adaptive_font_size;
 
-    let mut style = (*ctx.style()).clone();
+    let mut style = (*ctx.global_style()).clone();
     let mut visuals = egui::Visuals::dark();
 
     // Единая цветовая схема Inspector Gadget для состояний кнопок:
@@ -317,11 +317,11 @@ pub fn apply_inspector_theme(ctx: &egui::Context) {
     style.text_styles = text_styles;
 
     // Адаптивные отступы и размеры
-    let spacing_scale = if ctx.screen_rect().width() >= 1920.0 {
+    let spacing_scale = if ctx.content_rect().width() >= 1920.0 {
         1.2
-    } else if ctx.screen_rect().width() >= 1440.0 {
+    } else if ctx.content_rect().width() >= 1440.0 {
         1.1
-    } else if ctx.screen_rect().width() >= 1024.0 {
+    } else if ctx.content_rect().width() >= 1024.0 {
         1.0
     } else {
         0.9
@@ -335,5 +335,5 @@ pub fn apply_inspector_theme(ctx: &egui::Context) {
 
     // Применяем визуальные настройки через Style
     style.visuals = visuals;
-    ctx.set_style(style);
+    ctx.set_global_style(style);
 }

@@ -90,12 +90,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
 
         // Initialize system monitor
-        let mut system = sysinfo::System::new_all();
+        let mut system = sysinfo::System::new_all()?;
         system.refresh_all();
 
         // Capture initial system state
         let initial_memory = system.used_memory();
-        let initial_cpu = system.global_cpu_info().cpu_usage();
+        let initial_cpu = system.global_cpu_usage();
 
         // Start timing
         let profiling_start = std::time::Instant::now();
@@ -132,7 +132,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Capture final system state
         system.refresh_all();
         let final_memory = system.used_memory();
-        let final_cpu = system.global_cpu_info().cpu_usage();
+        let final_cpu = system.global_cpu_usage();
 
         // Calculate memory usage (approximate)
         let memory_used_kb = final_memory.saturating_sub(initial_memory);
