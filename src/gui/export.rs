@@ -374,6 +374,7 @@ pub fn export_pdf_from_markdown(
         safe_md.to_string(),
         out_str,
         markdown2pdf::config::ConfigSource::Default,
+        None,
     )?;
     Ok(())
 }
@@ -627,12 +628,9 @@ mod tests {
     fn test_show_base64_dialog_error_handling() {
         // Test with valid data - this should work
         let result = show_base64_dialog("test data");
-        // Note: This might fail if no default editor is available, but the function should handle it gracefully
-        // We're mainly testing that it doesn't panic and returns a Result
-        match result {
-            Ok(_) => {}  // Success case
-            Err(_) => {} // Error case is also acceptable (no default editor, etc.)
-        }
+        // Note: This might fail if no default editor is available, but the function should handle it gracefully.
+        // We're mainly testing that it doesn't panic and returns a Result; either outcome is acceptable.
+        let _ = result;
     }
 
     #[test]
