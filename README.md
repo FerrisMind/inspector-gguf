@@ -11,6 +11,7 @@ Inspector GGUF is a professional-grade tool designed for analyzing and exploring
 ## ✨ Features
 
 ### Core Functionality
+- 📦 **GGUF v1, v2 and v3 Support** - Full support for all GGUF format versions
 - 🔍 **Deep GGUF Analysis** - Comprehensive metadata extraction and display
 - 🖥️ **Modern GUI** - Intuitive interface with drag-and-drop support
 - 📊 **Advanced Filtering** - Real-time search and filter capabilities

@@ -50,20 +50,26 @@
 //!
 //! # GGUF Format Overview
 //!
+//! Supported format versions: **GGUF v1, v2 and v3**.
+//!
 //! The GGUF format consists of:
 //! - **Magic bytes**: "GGUF" identifier (4 bytes)
 //! - **Version**: Format version number (4 bytes)
-//! - **Tensor count**: Number of tensors in the file (8 bytes)
-//! - **Key-value count**: Number of metadata entries (8 bytes)
+//! - **Tensor count**: Number of tensors (4 bytes in v1, 8 bytes in v2/v3)
+//! - **Key-value count**: Number of metadata entries (4 bytes in v1, 8 bytes in v2/v3)
 //! - **Metadata**: Key-value pairs containing model information
 //! - **Tensor data**: The actual model weights and parameters
+//!
+//! Version differences handled by the parser:
+//! - **v1**: 32-bit length prefixes for header counts, strings, arrays and tensor dimensions
+//! - **v2/v3**: 64-bit length prefixes for header counts, strings, arrays and tensor dimensions
 //!
 //! This module focuses on the header and metadata portions, providing easy access to
 //! model information without loading the full tensor data into memory.
 
 use candle::quantized::gguf_file;
 use std::fs::File;
-use std::io::Read;
+use std::io::{BufReader, Read, Seek, SeekFrom};
 
 /// Loads GGUF file metadata synchronously and returns key-value pairs.
 ///
@@ -71,8 +77,9 @@ use std::io::Read;
 /// as human-readable key-value pairs. It includes header information (version, tensor count,
 /// key-value count) followed by all metadata entries from the file.
 ///
-/// The function is optimized for performance with built-in profiling scopes and handles
-/// large files efficiently by reading the entire file into memory before parsing.
+/// The function is optimized for performance with built-in profiling scopes and supports
+/// GGUF v1, v2 and v3. It streams the file and parses only the header, metadata and tensor
+/// info sections, so tensor weights are never loaded into memory.
 ///
 /// # Arguments
 ///
@@ -86,7 +93,7 @@ use std::io::Read;
 ///
 /// # Examples
 ///
-/// ```
+/// ```no_run
 /// use inspector_gguf::format::load_gguf_metadata_sync;
 /// use std::path::Path;
 ///
@@ -157,32 +164,7 @@ pub fn load_gguf_metadata_sync(
 ) -> Result<Vec<(String, String)>, Box<dyn std::error::Error>> {
     puffin::profile_scope!("load_gguf_metadata_sync");
 
-    let mut f = {
-        puffin::profile_scope!("file_open");
-        File::open(path)?
-    };
-
-    let mut buf = Vec::new();
-    {
-        puffin::profile_scope!("file_reading");
-        f.read_to_end(&mut buf)?;
-    }
-
-    let content = {
-        puffin::profile_scope!("gguf_parsing");
-        let mut cursor = std::io::Cursor::new(&buf);
-        candle::quantized::gguf_file::Content::read(&mut cursor)?
-    };
-
-    // Read header fields from the buffer (candle may have moved the cursor)
-    let header_fields = read_gguf_header_from_buffer(&buf).unwrap_or_else(|e| {
-        eprintln!("ERROR reading header: {}", e);
-        GGufHeader {
-            version: 0,
-            tensor_count: 0,
-            kv_count: 0,
-        }
-    });
+    let (header_fields, content) = load_gguf_content_and_header(path)?;
 
     let mut out = Vec::new();
     {
@@ -197,8 +179,10 @@ pub fn load_gguf_metadata_sync(
         ));
         out.push(("kv_count".to_string(), header_fields.kv_count.to_string()));
 
-        // Add metadata
-        for (k, v) in content.metadata.iter() {
+        // Add metadata in deterministic order
+        let mut entries: Vec<_> = content.metadata.iter().collect();
+        entries.sort_by(|a, b| a.0.cmp(b.0));
+        for (k, v) in entries {
             let s = readable_value_for_key(k, v);
             out.push((k.clone(), s));
         }
@@ -230,7 +214,7 @@ pub fn load_gguf_metadata_sync(
 ///
 /// # Examples
 ///
-/// ```
+/// ```no_run
 /// use inspector_gguf::format::load_gguf_metadata_with_full_content_sync;
 /// use std::path::Path;
 ///
@@ -291,32 +275,7 @@ pub fn load_gguf_metadata_with_full_content_sync(
 ) -> Result<Vec<(String, String, Option<String>)>, Box<dyn std::error::Error>> {
     puffin::profile_scope!("load_gguf_metadata_with_full_content_sync");
 
-    let mut f = {
-        puffin::profile_scope!("file_open");
-        File::open(path)?
-    };
-
-    let mut buf = Vec::new();
-    {
-        puffin::profile_scope!("file_reading");
-        f.read_to_end(&mut buf)?;
-    }
-
-    let content = {
-        puffin::profile_scope!("gguf_parsing");
-        let mut cursor = std::io::Cursor::new(&buf);
-        candle::quantized::gguf_file::Content::read(&mut cursor)?
-    };
-
-    // Read header fields from the buffer (candle may have moved the cursor)
-    let header_fields = read_gguf_header_from_buffer(&buf).unwrap_or_else(|e| {
-        eprintln!("ERROR reading header: {}", e);
-        GGufHeader {
-            version: 0,
-            tensor_count: 0,
-            kv_count: 0,
-        }
-    });
+    let (header_fields, content) = load_gguf_content_and_header(path)?;
 
     let mut out = Vec::new();
     {
@@ -340,8 +299,10 @@ pub fn load_gguf_metadata_with_full_content_sync(
             None,
         ));
 
-        // Add metadata
-        for (k, v) in content.metadata.iter() {
+        // Add metadata in deterministic order
+        let mut entries: Vec<_> = content.metadata.iter().collect();
+        entries.sort_by(|a, b| a.0.cmp(b.0));
+        for (k, v) in entries {
             let s = readable_value_for_key(k, v);
             let full_content = get_full_tokenizer_content(k, v);
             out.push((k.clone(), s, full_content));
@@ -358,30 +319,69 @@ struct GGufHeader {
     kv_count: u64,
 }
 
-fn read_gguf_header_from_buffer(buffer: &[u8]) -> Result<GGufHeader, Box<dyn std::error::Error>> {
-    if buffer.len() < 20 {
-        return Err("Buffer too small for GGUF header".into());
-    }
-
-    // Check magic bytes "GGUF" (first 4 bytes)
-    if &buffer[0..4] != b"GGUF" {
+fn read_gguf_header<R: Read>(reader: &mut R) -> Result<GGufHeader, Box<dyn std::error::Error>> {
+    let mut magic = [0u8; 4];
+    reader
+        .read_exact(&mut magic)
+        .map_err(|e| format!("Failed to read GGUF magic: {e}"))?;
+    if &magic != b"GGUF" {
         return Err("Invalid GGUF magic bytes".into());
     }
 
-    // Read version (uint32, little endian) - bytes 4-7
-    let version = u32::from_le_bytes(buffer[4..8].try_into()?);
-
-    // Read tensor count (uint64, little endian) - bytes 8-15
-    let tensor_count = u64::from_le_bytes(buffer[8..16].try_into()?);
-
-    // Read kv count (uint64, little endian) - bytes 16-23
-    let kv_count = u64::from_le_bytes(buffer[16..24].try_into()?);
+    let version = read_u32_le(reader)?;
+    // Supported versions: v1, v2 and v3.
+    // GGUF v1 uses 32-bit length prefixes for the header counts,
+    // while v2/v3 use 64-bit length prefixes.
+    let (tensor_count, kv_count) = match version {
+        1 => (read_u32_le(reader)? as u64, read_u32_le(reader)? as u64),
+        2 | 3 => (read_u64_le(reader)?, read_u64_le(reader)?),
+        _ => {
+            return Err(
+                format!("Unsupported GGUF version: {version} (supported: 1, 2, 3)").into(),
+            );
+        }
+    };
 
     Ok(GGufHeader {
         version,
         tensor_count,
         kv_count,
     })
+}
+
+fn read_u32_le<R: Read>(reader: &mut R) -> Result<u32, Box<dyn std::error::Error>> {
+    let mut buf = [0u8; 4];
+    reader
+        .read_exact(&mut buf)
+        .map_err(|e| format!("Failed to read GGUF header: {e}"))?;
+    Ok(u32::from_le_bytes(buf))
+}
+
+fn read_u64_le<R: Read>(reader: &mut R) -> Result<u64, Box<dyn std::error::Error>> {
+    let mut buf = [0u8; 8];
+    reader
+        .read_exact(&mut buf)
+        .map_err(|e| format!("Failed to read GGUF header: {e}"))?;
+    Ok(u64::from_le_bytes(buf))
+}
+
+/// Opens a GGUF file and reads only the header, metadata and tensor info.
+/// The tensor data section is never loaded into memory.
+fn load_gguf_content_and_header(
+    path: &std::path::Path,
+) -> Result<(GGufHeader, gguf_file::Content), Box<dyn std::error::Error>> {
+    let file = {
+        puffin::profile_scope!("file_open");
+        File::open(path)?
+    };
+    let mut reader = BufReader::new(file);
+    let header = read_gguf_header(&mut reader)?;
+    reader.seek(SeekFrom::Start(0))?;
+    let content = {
+        puffin::profile_scope!("gguf_parsing");
+        gguf_file::Content::read(&mut reader)?
+    };
+    Ok((header, content))
 }
 
 /// Converts a GGUF metadata value to a human-readable string representation.
@@ -424,8 +424,10 @@ fn read_gguf_header_from_buffer(buffer: &[u8]) -> Result<GGufHeader, Box<dyn std
 ///     Value::String("item4".to_string()),
 /// ]);
 /// let result = readable_value_for_key("some.array", &array_val);
-/// assert!(result.contains("item1"));
-/// assert!(result.contains("…") || result.len() < 50); // Either truncated or short enough
+/// assert_eq!(
+///     result,
+///     "String(\"item1\"), String(\"item2\"), String(\"item3\"), String(\"item4\")"
+/// );
 /// ```
 ///
 /// # Special Handling
@@ -578,52 +580,58 @@ pub fn readable_value_for_key_full(key: &str, v: &gguf_file::Value, full_content
 
     // Special handling for arrays - show examples like in real.md
     if let gguf_file::Value::Array(arr) = v {
+        if arr.is_empty() {
+            return "[]".to_string();
+        }
+
         // If array of bytes (U8) - for tokenizer data, show as string preview
-        if !arr.is_empty() && arr.iter().all(|el| matches!(el, gguf_file::Value::U8(_))) {
-            let bytes_len = arr.len();
+        if arr.iter().all(|el| matches!(el, gguf_file::Value::U8(_))) {
+            let bytes: Vec<u8> = arr
+                .iter()
+                .filter_map(|el| {
+                    if let gguf_file::Value::U8(b) = el {
+                        Some(*b)
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            let bytes_len = bytes.len();
             if bytes_len <= 64 {
                 // Try to decode as UTF-8 string
-                let bytes: Vec<u8> = arr
-                    .iter()
-                    .filter_map(|el| {
-                        if let gguf_file::Value::U8(b) = el {
-                            Some(*b)
-                        } else {
-                            None
-                        }
-                    })
-                    .collect();
                 if let Ok(s) = String::from_utf8(bytes.clone()) {
-                    // Show first part of the string
                     if s.len() <= 50 {
                         return s;
-                    } else {
-                        return format!("{}…", &s[..50]);
                     }
-                } else {
-                    // If not valid UTF-8, show as hex
-                    let hex: String = bytes
-                        .iter()
-                        .take(20)
-                        .map(|b| format!("{:02x}", b))
-                        .collect();
-                    return format!("{}…", hex);
+                    // Truncate at a UTF-8 character boundary to avoid panicking
+                    let mut end = 50;
+                    while end > 0 && !s.is_char_boundary(end) {
+                        end -= 1;
+                    }
+                    return format!("{}…", &s[..end]);
                 }
-            } else {
-                return format!("Array(len={})", bytes_len);
+                // If not valid UTF-8, show as hex
+                let hex: String = bytes
+                    .iter()
+                    .take(20)
+                    .map(|b| format!("{:02x}", b))
+                    .collect();
+                if bytes_len <= 20 {
+                    return hex;
+                }
+                return format!("{}…", hex);
             }
+            return format!("Array(len={})", bytes_len);
         }
 
         // For other arrays, show first few elements like in real.md
-        if arr.len() <= 10 {
+        if full_content || arr.len() <= 10 {
             let parts: Vec<String> = arr.iter().map(|el| format!("{:?}", el)).collect();
-            return format!("{}, …", parts.join(", "));
-        } else {
-            // Show first 3 elements and indicate there are more
-            let first_parts: Vec<String> =
-                arr.iter().take(3).map(|el| format!("{:?}", el)).collect();
-            return format!("{}, …", first_parts.join(", "));
+            return parts.join(", ");
         }
+        // Show first 3 elements and indicate there are more
+        let first_parts: Vec<String> = arr.iter().take(3).map(|el| format!("{:?}", el)).collect();
+        return format!("{}, …", first_parts.join(", "));
     }
 
     // For scalar values, try the library-provided string representation
@@ -766,4 +774,184 @@ pub fn get_full_tokenizer_content(key: &str, v: &gguf_file::Value) -> Option<Str
 /// and [`crate::gui::export`] module for exporting values in various formats.
 pub fn readable_value(v: &gguf_file::Value) -> String {
     readable_value_for_key("", v)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn short_array_has_no_trailing_ellipsis() {
+        let v = gguf_file::Value::Array(vec![
+            gguf_file::Value::I32(1),
+            gguf_file::Value::I32(2),
+            gguf_file::Value::I32(3),
+            gguf_file::Value::I32(4),
+        ]);
+        assert_eq!(
+            readable_value_for_key("test.array", &v),
+            "I32(1), I32(2), I32(3), I32(4)"
+        );
+    }
+
+    #[test]
+    fn full_tokenizer_numeric_array_is_not_truncated() {
+        let v = gguf_file::Value::Array((1..=11).map(gguf_file::Value::I32).collect());
+        assert_eq!(
+            readable_value_for_key("tokenizer.ggml.token_type", &v),
+            "I32(1), I32(2), I32(3), …"
+        );
+        let full = get_full_tokenizer_content("tokenizer.ggml.token_type", &v).unwrap();
+        assert_eq!(
+            full,
+            (1..=11)
+                .map(|i| format!("I32({i})"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
+
+    #[test]
+    fn utf8_byte_array_truncation_respects_char_boundary() {
+        let bytes = format!("{}é", "a".repeat(49)).into_bytes();
+        let v = gguf_file::Value::Array(
+            bytes.into_iter().map(gguf_file::Value::U8).collect(),
+        );
+        let result = readable_value_for_key("test.bytes", &v);
+        assert_eq!(result, format!("{}…", "a".repeat(49)));
+    }
+
+    fn push_len(out: &mut Vec<u8>, version: u32, len: u64) {
+        if version == 1 {
+            out.extend_from_slice(&(len as u32).to_le_bytes());
+        } else {
+            out.extend_from_slice(&len.to_le_bytes());
+        }
+    }
+
+    fn push_str(out: &mut Vec<u8>, version: u32, value: &str) {
+        push_len(out, version, value.len() as u64);
+        out.extend_from_slice(value.as_bytes());
+    }
+
+    /// Builds a complete GGUF file (header, metadata and tensor info) for the given version.
+    fn build_gguf(version: u32) -> Vec<u8> {
+        let mut out = Vec::new();
+        out.extend_from_slice(b"GGUF");
+        out.extend_from_slice(&version.to_le_bytes());
+        if version == 1 {
+            out.extend_from_slice(&1u32.to_le_bytes()); // tensor_count
+            out.extend_from_slice(&3u32.to_le_bytes()); // kv_count
+        } else {
+            out.extend_from_slice(&1u64.to_le_bytes());
+            out.extend_from_slice(&3u64.to_le_bytes());
+        }
+
+        // KV 1: String
+        push_str(&mut out, version, "general.architecture");
+        out.extend_from_slice(&8u32.to_le_bytes()); // String
+        push_str(&mut out, version, "llama");
+
+        // KV 2: U32
+        push_str(&mut out, version, "test.u32");
+        out.extend_from_slice(&4u32.to_le_bytes()); // U32
+        out.extend_from_slice(&42u32.to_le_bytes());
+
+        // KV 3: Array<i32> [1, 2, 3]
+        push_str(&mut out, version, "test.array");
+        out.extend_from_slice(&9u32.to_le_bytes()); // Array
+        out.extend_from_slice(&5u32.to_le_bytes()); // I32
+        push_len(&mut out, version, 3);
+        for value in 1..=3i32 {
+            out.extend_from_slice(&value.to_le_bytes());
+        }
+
+        // Tensor info: 2 dims [4, 2], F32, offset 0
+        push_str(&mut out, version, "blk.0.weight");
+        out.extend_from_slice(&2u32.to_le_bytes()); // n_dims
+        push_len(&mut out, version, 4);
+        push_len(&mut out, version, 2);
+        out.extend_from_slice(&0u32.to_le_bytes()); // F32
+        out.extend_from_slice(&0u64.to_le_bytes()); // offset
+
+        // Align tensor data offset (default alignment is 32 bytes) and add placeholder data.
+        let padding = (32 - out.len() % 32) % 32;
+        out.resize(out.len() + padding + 32, 0);
+        out
+    }
+
+    #[test]
+    fn header_parser_handles_v1_v2_v3() {
+        for version in [1u32, 2, 3] {
+            let mut bytes = Vec::new();
+            bytes.extend_from_slice(b"GGUF");
+            bytes.extend_from_slice(&version.to_le_bytes());
+            if version == 1 {
+                bytes.extend_from_slice(&7u32.to_le_bytes());
+                bytes.extend_from_slice(&5u32.to_le_bytes());
+            } else {
+                bytes.extend_from_slice(&7u64.to_le_bytes());
+                bytes.extend_from_slice(&5u64.to_le_bytes());
+            }
+            let h = read_gguf_header(&mut std::io::Cursor::new(&bytes)).unwrap();
+            assert_eq!((h.version, h.tensor_count, h.kv_count), (version, 7, 5));
+        }
+
+        for unsupported in [0u32, 4, 99] {
+            let mut bytes = Vec::new();
+            bytes.extend_from_slice(b"GGUF");
+            bytes.extend_from_slice(&unsupported.to_le_bytes());
+            bytes.extend_from_slice(&[0u8; 16]);
+            let err = read_gguf_header(&mut std::io::Cursor::new(&bytes)).unwrap_err();
+            assert!(err.to_string().contains("supported: 1, 2, 3"));
+        }
+
+        assert!(read_gguf_header(&mut std::io::Cursor::new(&b"GGU"[..])).is_err());
+    }
+
+    #[test]
+    fn loads_gguf_v1_v2_v3_end_to_end() {
+        for version in [1u32, 2, 3] {
+            let path = std::env::temp_dir().join(format!(
+                "inspector_gguf_v{version}_{}.gguf",
+                std::process::id()
+            ));
+            std::fs::write(&path, build_gguf(version)).unwrap();
+
+            let (header, content) = load_gguf_content_and_header(&path).unwrap();
+            assert_eq!(
+                (header.version, header.tensor_count, header.kv_count),
+                (version, 1, 3)
+            );
+            assert!(matches!(
+                content.metadata.get("general.architecture"),
+                Some(gguf_file::Value::String(value)) if value == "llama"
+            ));
+            assert!(matches!(
+                content.metadata.get("test.u32"),
+                Some(gguf_file::Value::U32(42))
+            ));
+            let tensor = &content.tensor_infos["blk.0.weight"];
+            assert_eq!(tensor.shape.dims(), &[2, 4]);
+            assert_eq!(format!("{:?}", tensor.ggml_dtype), "F32");
+            assert_eq!(tensor.offset, 0);
+            assert!(content.tensor_data_offset >= 32);
+            assert!(content.tensor_data_offset % 32 == 0);
+
+            let metadata = load_gguf_metadata_sync(&path).unwrap();
+            assert_eq!(
+                metadata,
+                vec![
+                    ("version".to_string(), version.to_string()),
+                    ("tensor_count".to_string(), "1".to_string()),
+                    ("kv_count".to_string(), "3".to_string()),
+                    ("general.architecture".to_string(), "llama".to_string()),
+                    ("test.array".to_string(), "I32(1), I32(2), I32(3)".to_string()),
+                    ("test.u32".to_string(), "U32(42)".to_string()),
+                ]
+            );
+
+            std::fs::remove_file(&path).unwrap();
+        }
+    }
 }

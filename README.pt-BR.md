@@ -11,6 +11,7 @@ Inspector GGUF é uma ferramenta de nível profissional projetada para analisar 
 ## ✨ Recursos
 
 ### Funcionalidade Principal
+- 📦 **Suporte a GGUF v1, v2 e v3** - Suporte completo para todas as versões do formato GGUF
 - 🔍 **Análise Profunda de GGUF** - Extração e exibição abrangente de metadados
 - 🖥️ **GUI Moderna** - Interface intuitiva com suporte a arrastar e soltar
 - 📊 **Filtragem Avançada** - Capacidades de busca e filtro em tempo real
