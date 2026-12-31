@@ -13,6 +13,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [0.4.0] - 2026-12-31
+
+### Added
+- GGUF v1, v2 and v3 support with version-aware header, metadata, array
+  and tensor info parsing, covered by unit tests and CLI fixtures.
+- Explicit rejection of unsupported GGUF versions and malformed files.
+
+### Changed
+- Updated all dependencies to latest versions; disabled default features
+  and enabled only required features.
+- Optimized release profile for binary size.
+- Migrated GUI code to egui/eframe 0.38 and sysinfo 0.40.
+- CLI and GUI stream only header/metadata/tensor info; tensor weights are
+  never loaded into memory.
+- CLI metadata output uses deterministic sorted key order.
+- Improved GUI drag-and-drop zone layout and widened the sidebar so button
+  labels do not wrap.
+
+### Fixed
+- Fixed build failure with markdown2pdf 0.1.9+ (`parse_into_file` now
+  receives the optional font config argument) (#1).
+- Fixed panic when truncating UTF-8 byte arrays at a non-char boundary.
+- Fixed array formatting for empty arrays, short arrays (no trailing
+  ellipsis), and full numeric tokenizer arrays.
+- Fixed stale GUI drag zone clipping/overlap with the Load button.
+- Removed unused `tokenizers`, `regex` and `tempfile` dependencies.
+
 ## [0.3.0] - 2025-01-16
 
 ### Added
